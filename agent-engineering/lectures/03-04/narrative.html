@@ -10,6 +10,14 @@
 <body>
     <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a><span class="sep">/</span><a href="./">Lecture 3.4</a></div></nav>
 <div class="page_content"><h1>In-Context Learning and the Limits of Prompting</h1>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-03-04.zip" download>Code for this lecture (code-03-04.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
+
 <p>Lecture 3.1 covered the mechanics of API calls. Lecture 3.2 surveyed the model landscape. Lecture 3.3 addressed generation parameters. This lecture turns to a more fundamental question: how do you teach an LLM to behave the way you want? The answer is in-context learning — and understanding its limits leads directly to the concept that defines the rest of this course: context engineering.</p>
 <h2>In-Context Learning</h2>
 <p>In-context learning is the ability to teach an LLM a new pattern by showing it examples in the prompt. The model&#39;s weights do not change. There is no retraining or fine-tuning. The model sees the examples in its context and applies the pattern to new inputs.</p>
@@ -37,7 +45,12 @@ Sentiment:
 <p>The model learns two things from these examples: what the correct classification looks like, and how to format the response. With the examples above, the model will almost certainly respond with a single word — matching the pattern it was shown. No training required.</p>
 <p><img src="zero-few.png" alt="Zero-shot vs. few-shot comparison"></p>
 <p>The <code>zero_vs_few_shot.py</code> script demonstrates this directly. It classifies the same set of reviews using both approaches and prints the results side by side. Zero-shot responses may vary in format — full sentences, explanations, inconsistent labels. Few-shot responses are consistently single words matching the demonstrated pattern.</p>
-<h3>Why This Matters for Agents</h3>
+<div class="callout" style="border-left: 4px solid #f59e0b; background-color: #fffbeb; padding: 1rem 1.2rem; margin: 1rem 0; border-radius: 0 6px 6px 0;">
+
+<p><strong>The API changed after this lecture was recorded.</strong> The code in the video and slides passes <code>temperature=0</code>. The Claude API no longer accepts <code>temperature</code>, and a request that sets it fails. The <code>zero_vs_few_shot.py</code> script leaves it out.</p>
+</div>
+### Why This Matters for Agents
+
 <p>For agents, output format matters as much as correctness. Agent code must parse LLM responses — extracting tool names, arguments, decisions. If the output format is unpredictable, parsing breaks. Few-shot prompting solves this by teaching the model your exact format through examples.</p>
 <p>Beyond format consistency, in-context learning enables several practical capabilities:</p>
 <ul>

@@ -11,6 +11,17 @@ Usage:
     python code-agent-v1.py
 
     Type a request at the prompt. Press Enter twice (empty line) to quit.
+
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    pip install -r requirements.txt
+    python code-agent-v1.py
+
+API key: this script reads ANTHROPIC_API_KEY from a .env file.
+Create a file named .env in the same folder as this script, with one line:
+    ANTHROPIC_API_KEY=sk-ant-your-key-here
+Keep that file private. Do not commit it or share it.
 """
 import os
 from dotenv import load_dotenv

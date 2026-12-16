@@ -12,7 +12,19 @@
 <div class="page_content"><h1>In-Context Learning and the Limits of Prompting</h1>
 <p><strong>Module 3, Lecture 3.4 | Working with LLMs in Practice</strong></p>
 <p>This lecture covers in-context learning — how LLMs &quot;learn&quot; new patterns from examples in the prompt without any weight updates. It compares zero-shot and few-shot prompting, demonstrating how examples improve both accuracy and output format consistency. The lecture then addresses the limits of prompting: context rot as conversations and tool results accumulate, conflicting instructions, and the single-context constraint. These limits motivate the shift from &quot;prompt engineering&quot; to &quot;context engineering&quot; — curating the entire context state so the model has exactly what it needs and nothing it doesn&#39;t. This reframe defines the rest of the course.</p>
-<p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="callout" style="border-left: 4px solid #f59e0b; background-color: #fffbeb; padding: 1rem 1.2rem; margin: 1rem 0; border-radius: 0 6px 6px 0;">
+
+<p><strong>The API changed after this lecture was recorded.</strong> The code in the video and slides passes <code>temperature=0</code>. The Claude API no longer accepts <code>temperature</code>, and a request that sets it fails. The <code>zero_vs_few_shot.py</code> download leaves it out.</p>
+</div>
+[Read the full lecture narrative](narrative.html)
+
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-03-04.zip" download>Code for this lecture (code-03-04.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
 <video class="lecture-video" controls preload="metadata">
   <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-03-04.mp4" type="video/mp4">
 </video>
@@ -20,6 +32,7 @@
 <h2>Additional Resources</h2>
 <ul>
 <li><a href="slides.html">Lecture slides</a></li>
+<li><a href="code-03-04.zip">Code for this lecture: every script, with setup instructions</a></li>
 <li><a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners (Brown et al., 2020)</a> — The GPT-3 paper that demonstrated in-context learning at scale. Showed that a sufficiently large model can learn new tasks from just a few examples in the prompt, without any weight updates. The foundational reference for understanding zero-shot, one-shot, and few-shot prompting.</li>
 <li><a href="https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/">Prompt Engineering — Lilian Weng</a> — A thorough survey of prompting techniques from an OpenAI researcher, covering in-context learning, chain-of-thought, and their variations. Rigorous and well-cited.</li>
 <li><a href="https://x.com/karpathy/status/1937902205765607626">Andrej Karpathy on Context Engineering</a> — Karpathy&#39;s widely referenced post arguing for &quot;context engineering&quot; over &quot;prompt engineering,&quot; explaining that industrial-strength LLM applications require filling the context window with the right information.</li>

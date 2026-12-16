@@ -1,0 +1,543 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Building a Skills System — Agent Engineering</title>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="../../styles/slides.css" />
+        <style>
+            .compact-table td, .compact-table th { padding: 8px 12px; }
+            .compact-table td { font-size: 0.85em; }
+        </style>
+    </head>
+
+    <body>
+        <textarea id="source">
+
+class: center, middle, inverse
+count: false
+# Building a Skills System
+
+???
+~25 minutes. About 8 minutes on the code, then about 12 on running the agent and reading what it produces. Do not type the code: open each file in the editor and point at the highlighted lines.
+
+Before recording, in `skills-agent/` with `ANTHROPIC_API_KEY` set:
+1. `pip install -r requirements.txt`, then `python reset.py`
+2. `python measure_skills.py --manual`: replace every ≈ number in this deck
+3. `python agent.py --script session.txt --log progressive.csv` and `--skills inline --log inline.csv`: confirm the expected loads
+
+---
+
+# The Example
+
+A coding agent gets an **ffmpeg skill**. We ask it to pull the speech out of a lecture video, ready for a transcription service.
+
+- **The agent:** a starter coding agent. It reads and writes files in `workspace/`. It cannot run commands.
+- **The input:** `workspace/media/talk.mov`, a 23-second lecture clip with speech
+- **The skill:** `skills/ffmpeg/`, rules and reference files for writing ffmpeg commands
+- **The request:** "Write a script make_audio.sh that saves the audio from media/talk.mov to media/talk.mp3, in a format I can send to a transcription service."
+- **The result:** the agent writes `make_audio.sh`. We run it and get `talk.mp3`: 16 kHz mono speech, 182 KB.
+
+.callout[The agent loads the skill on its own, when the request calls for it. This lecture builds the system that makes that happen.]
+
+???
+60 seconds. State the example before any code. The agent does not transcribe anything: it writes the script that prepares the audio, and we run that script. Everything on this slide is run on camera in the second half.
+
+---
+
+# The Skills System
+
+<img src="skills-system-architecture.png" style="width:82%; display:block; margin:0 auto;"/>
+
+**Discover** the skill folders, **parse** each frontmatter, **inject** names and descriptions into the system prompt, and **load** the rest through a tool.
+
+???
+45 seconds. This is the system behind the example. Walk the diagram top to bottom. Level 1 happens once at startup. Levels 2 and 3 happen only when the model calls `load_skill`. The results land in the messages, like any other tool result.
+
+---
+
+# The Starter Kit and What We Add
+
+.split-left[
+**The starter kit** (from previous lectures)
+
+- `agent.py`: the agent loop and `TokenTracker`
+- `tools.py`: the file tools and a `TOOL_FUNCTIONS` registry dict
+- `system_prompt.md`: the system prompt
+]
+
+.split-right[
+**New in this lecture** (`skills-agent.zip`)
+
+- `skills.py`: the skills system
+- `skills/`: three skills
+- `reset.py`: builds `workspace/`, with the lecture clip
+- `session.txt`: three demo requests
+- `measure_skills.py`: token counts
+]
+
+<div class="clear"></div>
+
+.info[**To add skills to your own agent:** copy in `skills.py` and the `skills/` folder, register the `load_skill` tool, and append the skills block to the system prompt.]
+
+???
+45 seconds. The model here is `claude-sonnet-4-6`, because the demo depends on the quality of the generated scripts. The demo project is a small "lecture media" folder: one short lecture clip, a `utils.py` helper, and a README.
+
+---
+
+# The Three Skills
+
+.split-left[
+```
+skills/
+├── commit-message/
+│   └── SKILL.md
+├── write-tests/
+│   └── SKILL.md
+└── ffmpeg/
+    ├── SKILL.md
+    ├── references/   (4 files)
+    └── scripts/probe.py
+```
+]
+
+.split-right[
+.compact-table[
+| Skill | Body | Files |
+|---|---|---|
+| `commit-message` | ≈150 tokens | none |
+| `write-tests` | ≈280 tokens | none |
+| `ffmpeg` | ≈1,000 tokens | 4 references, ≈800–1,000 each; 1 script |
+]
+
+- `ffmpeg` is the skill the audio request needs
+- The two small skills test whether the model picks the right skill, or none
+]
+
+<div class="clear"></div>
+
+???
+45 seconds. Open `skills/ffmpeg/SKILL.md` in the editor: show the frontmatter, the rules, and the list of reference files at the bottom. Do not read it aloud.
+
+---
+
+# Parsing SKILL.md
+
+```python
+import yaml
+
+def parse_skill(path):
+    """Split a SKILL.md file into (frontmatter dict, markdown body)."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if not text.startswith("---"):
+        raise ValueError("no frontmatter")
+    # "---\n<yaml>\n---\n<body>" splits into ["", yaml, body]
+*   _, frontmatter, body = text.split("---", 2)
+*   return yaml.safe_load(frontmatter) or {}, body.strip()
+```
+
+- `split("---", 2)` splits at the first two markers only, so a `---` line in the body is safe
+- `yaml.safe_load`, never `yaml.load`: a skill is untrusted input, and full YAML loading can create arbitrary Python objects
+
+???
+45 seconds. Show the function in `skills.py`. Do not type it.
+
+---
+
+# Discovery at Startup
+
+.small-code[
+```python
+SKILLS = {}  # name -> {"description": ..., "dir": ...}
+
+def discover_skills(root=SKILLS_DIR):
+    """Scan root/*/SKILL.md. Keep each skill's name and description only."""
+    SKILLS.clear()
+    for folder in sorted(os.listdir(root)):
+        path = os.path.join(root, folder, "SKILL.md")
+        if not os.path.isfile(path):
+            continue
+        try:
+*           meta, _ = parse_skill(path)            # the body is thrown away
+        except (ValueError, yaml.YAMLError) as e:
+            print(f"  [skills] skipped {folder}: {e}")
+            continue
+        name, description = meta.get("name"), meta.get("description")
+        if not name or not description:
+            print(f"  [skills] skipped {folder}: needs a name and a description")
+            continue
+*       SKILLS[name] = {"description": description, "dir": os.path.join(root, folder)}
+    return SKILLS
+```
+]
+
+???
+60 seconds. Show the function and the two highlighted lines. The demo shows the result: the `[skills]` line at startup.
+
+---
+
+# What Does Discovery Keep?
+
+- **Level 1 only:** the name, the description, and the folder path. The body is thrown away at startup.
+- **A broken skill is skipped with a warning.** One bad file should not stop the agent.
+- **No description, no skill.** Without one, the model cannot know when to use it.
+
+.callout[Startup reads every SKILL.md once and keeps a few dozen tokens from each.]
+
+???
+30 seconds. The agentskills.io integration guide recommends this lenient handling: warn and skip, never crash.
+
+---
+
+# How Do Skills Reach the Prompt?
+
+.small-code[
+```python
+def skills_prompt(skills):
+    """The block appended to the system prompt: one entry per skill."""
+    lines = [
+        "## Skills",
+        "",
+        "Skills hold instructions for specific kinds of tasks. When a task matches",
+        "a skill's description, call load_skill with that name before you start,",
+        "and follow the instructions it returns. Load a skill's other files only",
+        "when the task needs them.",
+        "",
+        "<available_skills>",
+    ]
+    for name, skill in skills.items():
+*       lines.append(f'<skill name="{name}">{skill["description"]}</skill>')
+    lines.append("</available_skills>")
+    return "\n".join(lines)
+```
+]
+
+.info[`agent.py` calls `discover_skills()` once at startup, before the first API call, and passes the result here. The block is appended to the system prompt once. A skill added later appears after a restart.]
+
+???
+45 seconds. Say where `skills` comes from: `main()` in `agent.py` runs `discover_skills()` one time, before the conversation starts. Nothing rescans the folder during a session. The instruction paragraph matters as much as the list: it tells the model when to load a skill and when to stop loading files.
+
+---
+
+# What Does the Model See?
+
+The end of the system prompt:
+
+.small-code[
+```xml
+<available_skills>
+<skill name="commit-message">Write git commit messages in this project's
+  format. Use when the user asks for a commit message, ...</skill>
+<skill name="ffmpeg">Write correct ffmpeg and ffprobe commands and shell
+  scripts to convert, compress, resize, trim, and join video, ...</skill>
+<skill name="write-tests">Write pytest unit tests that follow this
+  project's testing conventions. Use when asked to add, ...</skill>
+</available_skills>
+```
+]
+
+- XML tags separate data from instructions (Lecture 5.1)
+- The block is the same on every call, so it caches with the rest of the system prompt
+
+???
+45 seconds. Descriptions are shortened on the slide; the real ones are full sentences.
+
+---
+
+# The load_skill Tool
+
+.small-code[
+```python
+LOAD_SKILL_TOOL = {
+    "name": "load_skill",
+    "description": (
+        "Load a skill's instructions (its SKILL.md), or one of the skill's "
+        "other files, such as references/audio.md."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string", "description": "A skill name from <available_skills>."},
+*           "file": {"type": "string",
+*                    "description": "A path inside the skill folder. Omit it to load SKILL.md."},
+        },
+        "required": ["name"],
+    },
+}
+```
+]
+
+.info[One tool covers levels 2 and 3: leave out `file` to get the body; pass a path to get a reference file.]
+
+???
+30 seconds. A hand-written schema, like the starter kit's other tools.
+
+---
+
+# Loading Levels 2 and 3
+
+.small-code[
+```python
+def load_skill(name, file="SKILL.md"):
+    """Return a skill's instructions (level 2) or one of its files (level 3)."""
+    skill = SKILLS.get(name)
+    if skill is None:
+        return f"Error: no skill named '{name}'. Available: {', '.join(SKILLS)}"
+    root = os.path.realpath(skill["dir"])
+    target = os.path.realpath(os.path.join(root, file))
+*   if not target.startswith(root + os.sep):  # block ../ escapes (Lecture 6.2)
+*       return "Error: the file must be inside the skill folder."
+    if not os.path.isfile(target):
+        return f"Error: '{name}' has no file '{file}'. Files: {', '.join(skill_files(root))}"
+    if target == os.path.join(root, "SKILL.md"):
+*       _, body = parse_skill(target)  # the frontmatter is already in the prompt
+        return body
+    with open(target, encoding="utf-8") as f:
+        return f.read()
+```
+]
+
+???
+60 seconds. Show the function and the highlighted lines: the path check and the stripped frontmatter.
+
+---
+
+# What Does load_skill Guard Against?
+
+- **Paths outside the skill:** `realpath` plus a prefix test, the same defense as `validate_path` in Lecture 6.2. `load_skill("ffmpeg", "../../.env")` is refused.
+- **Mistakes the model can fix** (Lecture 6.3): an unknown name lists the available skills; a missing file lists the files that exist.
+- **Duplicate text:** the frontmatter is stripped, because the model already has it from level 1.
+
+???
+45 seconds. Each error message gives the model what it needs to correct the call on the next try.
+
+---
+
+# Wiring It In
+
+.split-left[
+`tools.py`: one registry entry
+
+.tight-code[
+```python
+from skills import load_skill
+
+TOOL_FUNCTIONS = {
+    "list_files": (list_files, "path"),
+    "read_file": (read_file, "filename"),
+    "edit_file": (edit_file, "path"),
+*   "load_skill": (load_skill, None),
+}
+```
+]
+]
+
+.split-right[
+`agent.py`: a `--skills` option
+
+.tight-code[
+```python
+tools = TOOLS
+if args.skills != "off":
+    skills = discover_skills()
+    if args.skills == "progressive":
+        system_prompt += "\n\n" + skills_prompt(skills)
+        tools = TOOLS + [LOAD_SKILL_TOOL]
+    else:  # "inline": every file, up front
+        system_prompt += "\n\n" + inline_prompt(skills)
+```
+]
+]
+
+<div class="clear"></div>
+
+.info[The agent loop and `dispatch_tool` do not change. `run_turn()` now takes `tools` as an argument.]
+
+???
+60 seconds. A registry is why one line is enough (Lecture 6.3). If your agent builds its tool list in another way, add `LOAD_SKILL_TOOL` wherever that list is built. `inline` mode exists only for the measurement.
+
+---
+
+# Start With the README
+
+`skills-agent.zip` does not run as downloaded. It holds no virtual environment, no API key, and no `workspace/` folder. `README.md` lists the four steps that create them:
+
+.compact-table[
+| Step | Command | What it creates |
+|---|---|---|
+| 1 | `python3 -m venv venv`, then `source venv/bin/activate` | An isolated Python for this project; the prompt shows `(venv)` |
+| 2 | `pip install -r requirements.txt` | The `anthropic`, `python-dotenv`, and `pyyaml` packages |
+| 3 | Create `.env` with `ANTHROPIC_API_KEY=sk-ant-...` | The key that `agent.py` reads at startup |
+| 4 | `python reset.py` | `workspace/`, the demo project, with one video clip |
+]
+
+.callout[**Read the README before you run anything.** Every code example in this course has one. It gives the setup steps, the commands to run, and the fix for each common error.]
+
+???
+90 seconds. Open `README.md` on screen and do the four steps on camera. Skip a step on purpose to show the error: run `python agent.py` before `reset.py` and read out "No workspace found". The "Problems" table at the bottom of the README covers this error and three others.
+
+---
+
+# The Workspace
+
+`python reset.py` builds this folder. The agent can read and write only inside it.
+
+.small-code[
+```
+skills-agent/
+├── agent.py, skills.py, tools.py      the agent
+├── skills/                            the three skills
+└── workspace/                         the demo project
+    ├── README.md                      describes the project
+    ├── utils.py                       format_timestamp(), the function the agent will test
+    └── media/
+*       └── talk.mov                   the input: a 23-second lecture clip, with speech
+```
+]
+
+Play `workspace/media/talk.mov`, then check its audio:
+
+.small-code[
+```
+$ python skills/ffmpeg/scripts/probe.py workspace/media/talk.mov
+video:     h264 1920x1080 30.0 fps, pix_fmt yuv420p
+*audio:     aac 44100 Hz, 2 ch (stereo)
+```
+]
+
+.info[The goal of the demo: get the speech out of this video as a small audio file that a transcription service accepts.]
+
+???
+60 seconds. Open `workspace/` in the editor's file tree and play the clip: it is 23 seconds of the previous lecture. Run the probe and point at the audio line: 44,100 Hz stereo. Run `python reset.py` again at any time to return the folder to this state.
+
+---
+
+# Running the Session
+
+`python agent.py --script session.txt` sends three requests, one per line of `session.txt`:
+
+.compact-table[
+| Turn | Request | What the agent should do |
+|---|---|---|
+| 1 | What is this project? | Read the workspace files. Load no skill. |
+| 2 | Write a script make_audio.sh that saves the audio from media/talk.mov to media/talk.mp3, in a format I can send to a transcription service. | Load the `ffmpeg` skill, then create `workspace/make_audio.sh` |
+| 3 | Add tests for format_timestamp in utils.py. | Load the `write-tests` skill, then create `workspace/tests/test_utils.py` |
+]
+
+.info[The model chooses what to load, so runs differ. In turn 2 it sometimes also loads `references/audio.md`.]
+
+???
+45 seconds. Open `session.txt` to show it is three plain lines. The run takes under a minute and uses 30,000 to 45,000 input tokens. Start it, then move to the next slide while it prints.
+
+---
+
+# What Should You See in the Terminal?
+
+.small-code[
+```
+[skills] progressive: commit-message, ffmpeg, write-tests
+
+You: Write a script make_audio.sh that saves the audio from media/talk.mov to media/talk.mp3, ...
+* [tool] load_skill(name=ffmpeg) -> # ffmpeg\n\nThese instructions target ffmpeg 8.x. ...
+  [tool] edit_file(path=make_audio.sh, old_str=, new_str=#!/usr/bin/env bash ...) -> Created make_audio.sh
+
+Agent: Created make_audio.sh. Here's what it does: ...
+
+[turn 2: 3 calls, 9,461 in / 440 out]
+```
+]
+
+- **`[skills]` line:** discovery ran at startup and found three skills
+- **`[tool] load_skill(...)`:** the model asked for a skill's instructions. This line is the one to watch for.
+- **`[tool] edit_file(...) -> Created make_audio.sh`:** the agent wrote a file into `workspace/`
+- **`[turn 2: ...]`:** API calls and tokens for the turn. A token summary prints after turn 3.
+
+???
+2 minutes. Scroll the real terminal output and find each of these four lines. Turn 1 has no `load_skill` line: the request matched no description. Turn 3 loads `write-tests`, a different skill, with no change to the code.
+
+---
+
+# The Script the Agent Wrote
+
+Open `workspace/make_audio.sh`:
+
+.small-code[
+```bash
+#!/usr/bin/env bash
+*set -euo pipefail
+
+*ffmpeg -n -i media/talk.mov \
+  -vn \
+* -ac 1 \
+* -ar 16000 \
+  -c:a libmp3lame \
+  -b:a 64k \
+  media/talk.mp3
+```
+]
+
+Each highlighted line follows a rule in `skills/ffmpeg/SKILL.md`:
+
+- `set -euo pipefail`: a script stops on the first error
+- `-n`: never overwrite an existing file
+- `-ac 1 -ar 16000`: audio for transcription is mono at 16 kHz
+
+.info[The request never mentioned mono, 16 kHz, or overwriting. Those came from the skill.]
+
+???
+2 minutes. Put `make_audio.sh` and `skills/ffmpeg/SKILL.md` side by side and find each rule. `-vn` drops the video. Then open `workspace/tests/test_utils.py` and compare it with `skills/write-tests/SKILL.md`.
+
+---
+
+# Running the Script
+
+.small-code[
+```
+$ cd workspace
+$ bash make_audio.sh
+$ ls -lh media
+talk.mov    857K     the input, unchanged
+*talk.mp3   182K     new: the audio
+
+$ python ../skills/ffmpeg/scripts/probe.py media/talk.mp3
+duration:  23.22 s
+*audio:     mp3 16000 Hz, 1 ch (mono)
+```
+]
+
+- **One new file:** `workspace/media/talk.mp3`. The input is untouched.
+- **Play it.** It holds the same 23 seconds of speech, with no video.
+- **44,100 Hz stereo became 16,000 Hz mono:** the format the skill prescribes for transcription
+- **Run the script a second time.** ffmpeg refuses with "already exists": that is the `-n` rule.
+
+.info[**Windows:** run `bash make_audio.sh` in Git Bash or WSL. PowerShell does not run `.sh` scripts.]
+
+???
+2 minutes. Run all of this on camera and play the MP3. ffmpeg prints a lot of progress text; the result is the one new file. Optional contrast if time allows: `python reset.py`, then run turn 2 alone with `--skills off` and compare the script. Report the differences as they are; the model may get some rules right without the skill.
+
+---
+
+# Key Takeaways
+
+1. **A skills system has four parts:** discover, parse, inject, load
+2. **Startup keeps only names and descriptions.** The rest loads through a tool, when a request needs it.
+3. **The agent changes very little:** one new tool and a few lines in the system prompt
+4. **The skill shaped the result.** The script followed rules the request never mentioned.
+
+???
+30 seconds. Close with one sentence: the next module covers multi-agent architectures. Do not preview it.
+
+
+        </textarea>
+        <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+        <script>
+            var slideshow = remark.create({
+                ratio: "16:9",
+                highlightStyle: "github",
+                highlightLines: true,
+                countIncrementalSlides: false,
+                navigation: { scroll: false },
+            });
+        </script>
+    </body>
+</html>

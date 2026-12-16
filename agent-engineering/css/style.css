@@ -264,3 +264,19 @@ a:hover {
   .topnav a { font-size: 0.82em; }
   .topnav-logo { height: 22px; }
 }
+
+/* Download box near the top of lecture and narrative pages */
+.downloads-box {
+  border: 1px solid var(--accent-light);
+  border-left: 5px solid var(--accent);
+  background: var(--accent-bg);
+  border-radius: 6px;
+  padding: 0.8em 1.2em;
+  margin: 1.2em 0;
+}
+.downloads-box .downloads-title { font-weight: 700; margin: 0 0 0.4em; color: var(--navy); }
+.downloads-box ul { margin: 0 0 0.4em; padding-left: 1.2em; }
+.downloads-box li { margin: 0.3em 0; }
+.downloads-box a.download-link { font-weight: 600; }
+.downloads-box .download-detail { display: block; font-size: 0.9em; opacity: 0.8; }
+.downloads-box .downloads-note { margin: 0; font-size: 0.9em; opacity: 0.8; }

@@ -22,7 +22,12 @@ The function walks forward from the candidate cut to find a safe boundary
 message as a task anchor when it would otherwise be dropped, and runs an
 alternating-roles pass.
 
-Usage: uv run sliding_window.py
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    python sliding_window.py
+
+API key: none needed. This script does not call a model.
 """
 
 # ---------------------------------------------------------------------------

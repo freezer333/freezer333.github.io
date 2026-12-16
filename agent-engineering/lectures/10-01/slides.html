@@ -1,0 +1,441 @@
+<!doctype html>
+<html>
+    <head>
+        <title>Skills and Progressive Disclosure — Agent Engineering</title>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="../../styles/slides.css" />
+        <style>
+            .compact-table td, .compact-table th { padding: 8px 12px; }
+            .compact-table td { font-size: 0.85em; }
+        </style>
+    </head>
+
+    <body>
+        <textarea id="source">
+
+class: center, middle, inverse
+count: false
+# Skills and Progressive Disclosure
+
+???
+~20 minutes, conceptual, no live coding. Two points carry the lecture: why progressive disclosure works (the longest section), and skills as retrieval: the model adds procedures to its context in stages. Running example: an ffmpeg skill, built into the coding agent in the next lecture.
+
+Before recording: replace every ≈ token count with the output of `python measure_skills.py --manual` (in `10-02-Building-A-Skills-System/skills-agent/`).
+
+---
+
+# What Else Does an Agent Need to Know?
+
+- **Module 8** brought **facts** into the context: documents, search results, database rows
+- **Module 9** brought the agent's **past**: notes, episodes, consolidated memory
+- **This module** brings **procedures**: how to do a particular kind of task well
+
+.callout[Lecture 9.1 named this kind of knowledge **procedural memory**. Skills are how agents store it.]
+
+???
+45 seconds. Place skills in the sequence: facts, then the past, then procedures. Students saw "procedural memory" in the 9.1 taxonomy and in the 9.3 closing.
+
+---
+
+# Does the Model Know ffmpeg?
+
+**ffmpeg** is a free command-line program that converts, compresses, and edits video and audio. Most video tools use it underneath.
+
+The model learned it from twenty years of documentation, forum answers, and blog posts, covering many versions. Tested on ffmpeg 8.0.1:
+
+.compact-table[
+| Option from old examples | What ffmpeg 8 does |
+|---|---|
+| `-sameq` | `Unrecognized option 'sameq'` |
+| `-map_channel` | `Unrecognized option 'map_channel'` |
+| `-acodec libfaac` | `Unknown encoder 'libfaac'` |
+| `-vsync` | `-vsync is deprecated. Use -fps_mode` |
+| `-filter_complex_script` | deprecated; use `-/filter_complex` |
+]
+
+???
+75 seconds. Describe ffmpeg in one sentence and move on; students do not need to know it. The point is version drift. Lecture 8.1 listed "recent information" and "high-precision facts" as gaps in what a model knows. ffmpeg has both.
+
+---
+
+# Which ffmpeg Errors Don't Fail?
+
+Two commands that run cleanly and produce the wrong result:
+
+- `ffmpeg -ss 1:30 -i talk.mp4 -to 2:10 clip.mp4`
+  - Gives a **130-second** clip, not 40 seconds
+  - When `-to` comes after `-i`, ffmpeg measures it from the new start
+- Converting a screen recording without `-pix_fmt yuv420p`
+  - Keeps 4:4:4 color, which browsers and QuickTime won't play
+
+.callout[The model knows the tool. It does not reliably know the current version, your conventions, or the traps.]
+
+???
+45 seconds. Both behaviors were verified on ffmpeg 8.0.1 while building the skill. A silent error is worse than a crash: the agent reports success.
+
+---
+
+# Where Should This Knowledge Go?
+
+| Option | Problem |
+|---|---|
+| The system prompt | Paid on every call, even when no task involves video (Lecture 5.2) |
+| Fine-tuning | Changes weights; slow and costly to update when ffmpeg changes (Lecture 8.1) |
+| RAG over the manual | ≈229,000 words (≈450K tokens); chunks are fragments written for people |
+| **A skill** | A short guide written for the model, loaded only when a task needs it |
+
+???
+60 seconds. Each row eliminates an option students know. Lecture 5.2's rule: only put in the static prompt what the agent needs on every turn. The manual size is `man ffmpeg-all` on the machine used to build the skill. The last row sets up the definition.
+
+---
+
+# What Is a Skill?
+
+.split-left[
+```
+skills/ffmpeg/
+├── SKILL.md
+├── references/
+│   ├── encoding.md
+│   ├── trimming.md
+│   ├── audio.md
+│   └── filters.md
+└── scripts/
+    └── probe.py
+```
+]
+
+.split-right[
+A **folder** of instructions, references, and scripts that an agent loads on demand.
+
+- `SKILL.md`: the instructions. The only required file.
+- `references/`: details for specific tasks
+- `scripts/`: code the agent runs
+- `assets/`: templates and images (optional)
+]
+
+<div class="clear"></div>
+
+???
+45 seconds. This is the folder built into the coding agent in the next lecture. The four reference files cover encoding, trimming and joining, audio, and filters. `probe.py` prints the facts about a media file. Students can download the whole skill as `ffmpeg-skill.zip` from the lecture page.
+
+---
+
+# What Goes in SKILL.md?
+
+.small-code[
+```yaml
+---
+name: ffmpeg
+description: Write correct ffmpeg and ffprobe commands and shell scripts to convert,
+  compress, resize, trim, and join video, extract or clean up audio, and prepare
+  media for the web or for transcription. Use when a task involves video or audio
+  files (.mp4, .mov, .mkv, .webm, .wav, .mp3, .m4a) or mentions ffmpeg.
+---
+
+# ffmpeg
+These instructions target ffmpeg 8.x. ...
+```
+]
+
+- **Frontmatter** (YAML): `name` and `description` are required
+  - `name`: lowercase letters, digits, hyphens; matches the folder name
+  - `description`: up to 1,024 characters; **what** the skill does and **when** to use it
+- **Body** (markdown): the instructions; the spec recommends under 500 lines
+
+???
+75 seconds. The frontmatter is for the agent's startup scan; the body is for the model once it chooses the skill. Point at "Use when..." in the description. It comes back when we look at where progressive disclosure breaks. `name` is 1 to 64 characters.
+
+---
+
+# Who Can Use a Skill?
+
+- Anthropic introduced **Agent Skills** and published the format as an open standard: **agentskills.io**
+- The standard is now governed by the **Agentic AI Foundation**, part of the Linux Foundation
+- Many agents read the same folder format: Claude Code, ChatGPT and Codex, Cursor, GitHub Copilot, VS Code, Gemini CLI, and dozens more
+
+.info[A skill written once works in every agent that supports the standard.]
+
+???
+30 seconds. One slide only. Anthropic says more than 70 platforms support the format; the agentskills.io showcase lists 46. Do not quote either number.
+
+---
+
+# How Does a Skill Load?
+
+.split-left[
+.compact-table[
+| Level | What loads | ffmpeg |
+|---|---|---|
+| **1** | `name` + `description`, at startup | ≈90 tokens |
+| **2** | The SKILL.md body, when a task matches | ≈1,000 tokens |
+| **3** | One reference file or script output, when the task needs it | ≈800–1,000 per file |
+]
+
+Spec guidance: ≈100 tokens at level 1, under 5,000 at level 2, no limit at level 3.
+]
+
+.split-right[
+<img src="skill-three-levels.png" style="width:100%; margin-top:0.5em;"/>
+]
+
+<div class="clear"></div>
+
+.callout[**Progressive disclosure:** a small index always loaded, details on demand. Lecture 4.3 applied it to tool results.]
+
+???
+75 seconds. Walk the table with the ffmpeg numbers. Lecture 4.3 introduced the idea for tools: metadata first, content on demand. A skill applies it twice: description, then body, then files.
+
+Image prompt for `skill-three-levels.png`: "Three stacked tiers of an agent skill: a thin top tier of small name tags labeled always loaded, a middle tier showing one open instruction document labeled loaded on trigger, a wide bottom tier of folders and script files labeled loaded as needed, flat design, clean minimal style, educational diagram, use my style --ar 16:9"
+
+---
+
+# What Do Scripts Add?
+
+- `scripts/probe.py` runs `ffprobe` and prints six lines: duration, codecs, resolution, frame rate, pixel format, audio
+- An agent that can run commands runs the script. Only the **output** enters the context; the code never does.
+- Scripts handle work that must be exact every time, such as parsing ffprobe's JSON
+
+> "Claude can run this script without loading either the script or the PDF into context." (Anthropic, describing a PDF skill)
+
+.info[Our coding agent cannot run commands, so it uses the reference files. An agent with a shell tool gets the full benefit of scripts.]
+
+???
+45 seconds. Scripts are the deepest level: content the model uses without reading it.
+
+---
+
+class: center, middle, inverse
+# Why Does Progressive Disclosure Work?
+
+???
+Seven minutes on this section: five reasons, then where it breaks. This is the core of the lecture.
+
+---
+
+# Reason 1: Pay for What You Use, Not What You Have
+
+The system prompt is sent on **every API call**, and an agent loop makes many calls per task (Module 6).
+
+Example: an agent has 20 skills. Each is as large as the ffmpeg skill: ≈5,000 tokens, counting its reference files.
+
+| Approach | Skill text sent on every call |
+|---|---|
+| Load everything up front | All 20 skills in full: ≈100,000 tokens |
+| Progressive disclosure | 20 descriptions (≈1,800 tokens), plus any skill parts the model has loaded |
+
+???
+60 seconds. Do the arithmetic aloud: 20 × 5,000 = 100,000; 20 × 90 = 1,800. The second row says "plus any skill parts the model has loaded." The next slide explains that phrase, because students will ask about it.
+
+---
+
+# Doesn't a Loaded Skill Stay in the Context?
+
+Yes. A loaded skill arrives as a tool result, and every message is sent again on every later call (Module 6).
+
+Skill text per call during one session that needs ffmpeg:
+
+| Point in the session | Up front | Progressive |
+|---|---|---|
+| Before any skill loads | ≈100,000 | ≈1,800 |
+| After the ffmpeg body loads | ≈100,000 | ≈2,800 |
+| After one ffmpeg reference file loads | ≈100,000 | ≈3,800 |
+| If every skill were loaded in full | ≈100,000 | ≈101,800 |
+
+.callout[The savings come from what is **never** loaded: the other 19 skills, and the three reference files this task did not need.]
+
+???
+90 seconds. Answer the question directly: yes, the loaded skill counts on every later call, and these numbers include it. Lecture 4.3 made the same point about tool results: once in the context, they stay.
+
+Walk the rows. The ffmpeg body adds about 1,000 tokens to every later call; one reference file adds about 1,000 more. Progressive disclosure is a bet that a session uses only a few of the installed skills. The last row is the worst case: if the agent loads everything, it pays slightly more than loading up front, plus the extra round trips.
+
+Over a 20-call session where ffmpeg loads early: about 76,000 tokens (20 × 3,800) against about 2,000,000 (20 × 100,000). Compaction (Lecture 7.3) can later drop a loaded skill that is no longer needed.
+
+---
+
+# How Does the Cost Grow?
+
+<img src="skills-cost-chart.png" style="width:66%; display:block; margin:0 auto;"/>
+
+.callout[Progressive disclosure tracks the skills **in use**. Loading everything tracks the size of the **library**.]
+
+???
+30 seconds. Point at the right edge: about 100,000 tokens against about 3,800 per call at 20 skills. At 20 skills, loading everything uses half of a 200K context window before the conversation starts.
+
+---
+
+# Reason 2: Less Text, Better Attention
+
+Extra text costs money, and it also lowers quality:
+
+- **Lecture 2.1:** models lose information buried in long contexts
+- **Lecture 3.4:** quality degrades as the context grows (context rot)
+- **Lecture 5.1:** instruction overload and conflicting guidance are prompt anti-patterns
+
+With everything loaded, a request for a commit message sits next to 100,000 tokens of instructions about video codecs.
+
+.callout[With progressive disclosure, the context holds the instructions for the current task and little else.]
+
+???
+60 seconds. Students tend to treat context only as a cost. It is also an accuracy problem. Instructions from different skills can also conflict; loading only the one in use avoids that.
+
+---
+
+# Reason 3: The Model Is a Good Retriever
+
+- The model already picks tools by reading short descriptions (Module 6, Lecture 8.3)
+- A skill description works the same way: it is a **retrieval key**
+- Vector search (Lecture 8.2) compares embeddings of the user's words; the model **reasons** about the task
+  - "Make my lecture recording smaller for the website" never says ffmpeg. The model still connects it to the ffmpeg skill.
+- No embeddings and no index to rebuild. Adding a skill means adding a folder.
+
+???
+75 seconds. This is why skills need no retrieval infrastructure. Compare the Claude Code example from Lecture 8.1: the team chose model-driven search over an index that could fall out of sync.
+
+---
+
+# Reason 4: Each Level Is a Decision
+
+1. The model reads the descriptions and decides whether a skill applies
+2. It loads the body, which maps the reference files, and decides which one it needs
+3. It reads that file, or runs a script, only if the task requires it
+
+The model pays for more detail only when the level above shows that it needs it.
+
+.info[An expert works the same way: they know which manual exists and which chapter to open. They do not memorize the manual.]
+
+???
+60 seconds. The ffmpeg body ends with a list of reference files, each with a one-line summary. That list is a small index inside the skill: the same pattern one level down.
+
+---
+
+# Reason 5: The Library Grows; the Context Barely Does
+
+- Level 1 grows with each skill, but slowly: ≈50–100 tokens per skill
+- Levels 2 and 3 cost nothing until used, so their size barely matters
+- Anthropic describes what a skill can bundle as "effectively unbounded"
+
+The real limit is level 1:
+
+- Claude Code gives skill descriptions about **1% of the context window**
+- Each entry is capped at 1,536 characters
+- With too many skills, the least-used ones lose their descriptions first
+
+???
+45 seconds. The Claude Code numbers show that level 1 is a budget too. That leads into the failure mode.
+
+---
+
+# Where Does It Break?
+
+Until a skill loads, its description is the only part the model sees.
+
+| Description | Result |
+|---|---|
+| Too vague: "Helps with media" | Never loads; the agent falls back on training data, old options included |
+| Too broad: "Use for any file task" | Loads when not needed and wastes tokens |
+| **Good:** what it does, when to use it, signal words (file types, tool names) | Loads for the right tasks |
+
+.callout[The description is the retrieval key. Write it as carefully as the instructions.]
+
+???
+60 seconds. Compare the ffmpeg description from earlier with "Helps with media." This is the main lesson for writing a skill. Lecture 7.3 named the compaction prompt as the central engineering artifact; for a skill, the description plays that role.
+
+---
+
+class: center, middle, inverse
+# Are Skills Retrieval?
+
+???
+Three minutes: skills as model-driven, step-by-step augmentation of the context.
+
+---
+
+# A Skill Load Is a Retrieval
+
+.split-left[
+Lecture 8.3: any way to get information into the context is retrieval.
+
+.compact-table[
+| RAG step | With a skill |
+|---|---|
+| Retrieve | The model loads the skill, then a reference file |
+| Augment | The instructions enter the context |
+| Generate | The model writes the ffmpeg script |
+]
+
+- **Retrieval as a tool** (Lecture 8.1): the model decides when and what to retrieve
+- **Procedural memory** (Lecture 9.1)
+]
+
+.split-right[
+<img src="skills-as-retrieval.png" style="width:100%; margin-top:0.5em;"/>
+]
+
+<div class="clear"></div>
+
+.callout[Skills augment the context step by step: each level adds a little, and only when the model asks.]
+
+???
+60 seconds. State the framing directly: skills augment the context in stages, and the model decides each stage. Lecture 8.1 showed two wirings: retrieve first, or retrieval as a tool. Skills use the second.
+
+Image prompt for `skills-as-retrieval.png`: "A context window drawn as a frame with a short index list inside, a shelf of labeled skill folders outside the frame, one folder being pulled into the frame by an arrow, flat design, clean minimal style, educational diagram, use my style --ar 16:9"
+
+---
+
+# Where Have We Seen This Pattern?
+
+| | Always in context | Loaded on demand | Who decides |
+|---|---|---|---|
+| Tool design (4.3) | `search_file`: line numbers | `read_lines`: the lines | The model |
+| Vector RAG (8.2) | A search tool's description | Chunks ranked by similarity | Your code or the model |
+| Memory (9.3) | `MEMORY.md` index | Topic files | The model |
+| Skills | Names and descriptions | SKILL.md, then references | The model |
+
+.callout[A small index always loaded, details on demand: the same principle for tools, knowledge, memory, and procedures.]
+
+???
+60 seconds. This table ties Modules 4, 8, 9, and 10 together. Pause on the callout.
+
+---
+
+# How Do Skills Differ From RAG?
+
+| | Document RAG | Skills |
+|---|---|---|
+| Unit retrieved | A chunk, split by size | A whole file, written as one unit |
+| Written for | People | The model |
+| Index | Embeddings, rebuilt when documents change | Descriptions in the prompt |
+| Scale | Millions of chunks | Dozens to hundreds of skills |
+| Content | Facts | Procedures, plus code |
+
+???
+45 seconds. Skills are retrieval where an author decides the boundaries and writes for the model. That is why each piece is small enough to load whole.
+
+---
+
+# Key Takeaways
+
+1. **Skills hold procedural knowledge:** a folder with SKILL.md, plus optional references and scripts
+2. **Three levels:** descriptions at startup, the body when a task matches, files only as needed
+3. **Why it works:** pay for what you use; better attention; the model retrieves by reasoning; each level is a decision; the library can grow
+4. **The description is the retrieval key:** a weak one means the skill never loads
+5. **Skills are retrieval:** model-driven, step-by-step augmentation of the context
+
+???
+30 seconds. Close with one sentence: the next lecture builds this into the coding agent and measures the savings.
+
+
+        </textarea>
+        <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+        <script>
+            var slideshow = remark.create({
+                ratio: "16:9",
+                highlightStyle: "github",
+                highlightLines: true,
+                countIncrementalSlides: false,
+                navigation: { scroll: false },
+            });
+        </script>
+    </body>
+</html>

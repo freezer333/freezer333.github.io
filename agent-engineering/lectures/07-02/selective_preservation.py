@@ -13,7 +13,12 @@ Keeps messages that matter regardless of age. Combines:
 Run alongside `sliding_window.py` (Lecture 7.1) to compare what each
 strategy keeps from the same conversation.
 
-Usage: uv run selective_preservation.py
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    python selective_preservation.py
+
+API key: none needed. This script does not call a model.
 """
 
 # Tools whose calls change state in the world. Read-only tools are not in

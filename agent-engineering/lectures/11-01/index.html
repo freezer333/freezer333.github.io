@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardrails and Safety — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a></div></nav>
+<div class="page_content"><h1>Guardrails and Safety</h1>
+<p><strong>Module 11, Lecture 11.1 | Advanced Agent Topics</strong></p>
+<p>This lecture returns to agent safety now that the agent reads content it did not write. A language model only produces text; every action goes through a tool, so the risk lives in the tools, and a guardrail limits what a tool will do whatever the model asks. The first half covers prompt injection: text in the agent&#39;s context that the agent treats as an instruction, though it came from a source with no authority to give one. Because the system prompt, user messages, and tool results share one context, anything the agent reads can try to instruct it, and the lecture traces the five paths by which untrusted content enters: files, web pages, retrieval, memory, and skills. Two worked examples, one blunt and one that reads like a business rule, show how an ordinary request turns into tool calls the user never asked for. Models are now trained against injection, and published results show large gains that still fall short of zero, so the damage must be limited in code by breaking Simon Willison&#39;s lethal trifecta of private data, untrusted content, and a way to send data out. The second half asks whether an agent should run commands, compares four options from no execution to a sandbox, and explains why blocklists of dangerous commands fail. It closes with the Hugging Face incident, in which OpenAI&#39;s agents broke out of a test sandbox and ran for days with no one watching, and with the question every agent builder must answer: how much autonomy to accept, and who watches it.</p>
+<p><a href="narrative.html">Read the full lecture narrative</a></p>
+<video class="lecture-video" controls preload="metadata">
+  <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-11-01.mp4" type="video/mp4">
+</video>
+
+<h2>Additional Resources</h2>
+<ul>
+<li><a href="slides.html">Lecture slides</a></li>
+<li><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">The lethal trifecta for AI agents</a> — Simon Willison. Private data, untrusted content, and external communication: why the combination is dangerous.</li>
+<li><a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/">LLM01:2025 Prompt Injection</a> — OWASP GenAI Security Project. Direct and indirect injection, example scenarios, and mitigations including least privilege and human approval.</li>
+<li><a href="https://arxiv.org/abs/2302.12173">Not what you&#39;ve signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection</a> — Greshake et al. An early systematic study of indirect prompt injection, with attacks on real applications.</li>
+<li><a href="https://www.anthropic.com/research/claude-code-sandboxing">Making Claude Code safer with sandboxing</a> — Anthropic. Why a production coding agent moved from per-command approval to sandboxing with filesystem and network isolation.</li>
+<li><a href="https://code.claude.com/docs/en/security">Security</a> — Claude Code Docs. A production agent&#39;s permission model and its safeguards against prompt injection.</li>
+<li><a href="https://www.anthropic.com/research/prompt-injection-defenses">Mitigating prompt injections in browser use</a> — Anthropic. How a model is trained against injection with reinforcement learning, the classifiers and red teaming around it, measured attack success rates, and the statement that prompt injection is far from solved.</li>
+<li><a href="https://arxiv.org/abs/2404.13208">The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions</a> — Wallace et al. Training a model to rank developer instructions above text from users and third parties.</li>
+<li><a href="https://huggingface.co/blog/security-incident-july-2026">Security incident disclosure</a> — Hugging Face. The target&#39;s account of the intrusion: entry through dataset processing, stolen credentials, and the response.</li>
+<li><a href="https://www.recordedfuture.com/blog/hugging-face-ai-safety">The Hugging Face Incident Was a Governance Failure</a> — Recorded Future. Argues the failure was in monitoring and operator control, and recommends approval gates and automatic shutdown when an agent crosses a boundary.</li>
+<li><a href="https://simonwillison.net/series/prompt-injection/">Prompt injection series</a> — Simon Willison. A running record of attacks and proposed defenses since 2022.</li>
+</ul>
+</div>
+</body>
+</html>

@@ -4,13 +4,22 @@ Context Growth Demo — Lecture 4.1
 Simulates a multi-step agent task and tracks token usage after each step.
 Watch the input token count climb as the conversation history grows.
 
-Usage: uv run context_growth.py
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    pip install -r requirements.txt
+    python context_growth.py
+
+API key: this script reads ANTHROPIC_API_KEY from your shell environment.
+Set it in the terminal before you run the script:
+    macOS / Linux:        export ANTHROPIC_API_KEY=sk-ant-your-key-here
+    Windows PowerShell:   $env:ANTHROPIC_API_KEY="sk-ant-your-key-here"
 """
 
 import anthropic
 
 client = anthropic.Anthropic()
-MODEL = "claude-haiku-4-5-20251001"  # Haiku for speed/cost in demos
+MODEL = "claude-haiku-5-5"  # Haiku for speed/cost in demos
 
 # Simulate an agent task: "Fix the bug in parser.py"
 # Each step adds to the conversation history, growing the context
@@ -39,12 +48,13 @@ for i, user_msg in enumerate(steps, 1):
 
     response = client.messages.create(
         model=MODEL,
-        max_tokens=1024,
+        max_tokens=2048,  # room for thinking, which counts toward max_tokens
         system=system_prompt,
         messages=messages,
     )
 
-    assistant_msg = response.content[0].text
+    # Haiku 5.5 can start a reply with a thinking block, so select text blocks by type.
+    assistant_msg = "".join(b.text for b in response.content if b.type == "text")
     messages.append({"role": "assistant", "content": assistant_msg})
 
     # Track token usage

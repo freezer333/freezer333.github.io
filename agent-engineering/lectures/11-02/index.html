@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP: The Tool Standard and How It Compares — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a></div></nav>
+<div class="page_content"><h1>MCP: The Tool Standard and How It Compares</h1>
+<p><strong>Module 11, Lecture 11.2 | Advanced Agent Topics</strong></p>
+<p>This lecture explains the Model Context Protocol (MCP), the standard way to connect an agent to tools that other people build, and how it compares with the alternatives. Every tool in the course so far has worked on the local machine, but much of what a useful agent needs lives in other people&#39;s services, which already have REST APIs. The lecture compares three ways to reach such a service: letting the model call the API directly, writing a custom tool, and using an MCP server. Direct access puts credentials in the context and relies on outdated training data; custom tools work well but must be rewritten for every service and every agent, the M × N integration problem. MCP is a protocol for building tools: an agent sends <code>tools/list</code> and <code>tools/call</code> as JSON-RPC messages over HTTP, libraries on both sides do the plumbing, and the model sees only ordinary tool definitions. A diagram and the demo code show where a service&#39;s code lives with and without MCP, and how a harness wires MCP tools into its tool registry. The lecture then covers what MCP gives an agent builder (a URL in place of integration code), how tool search applies the progressive disclosure of skills to MCP tools, when to choose your own tools, an MCP server, or a command-line tool, and how MCP differs from skills: MCP gives access, and skills give know-how. A two-part demo, a Node.js task tracker that also serves agents over MCP and the coding agent connected to it, is available to download and run.</p>
+<p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="task-server.zip" download>Task tracker (task-server.zip)</a><span class="download-detail">a web app that also serves agents over MCP (Node.js and Express)</span></li>
+    <li><a class="download-link" href="mcp-agent.zip" download>MCP agent (mcp-agent.zip)</a><span class="download-detail">the coding agent from Lecture 10.2, connected to the task tracker over MCP</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
+<video class="lecture-video" controls preload="metadata">
+  <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-11-02.mp4" type="video/mp4">
+</video>
+
+<h2>Additional Resources</h2>
+<ul>
+<li><a href="slides.html">Lecture slides</a></li>
+<li><a href="task-server.zip">Task tracker: a web app that also serves agents over MCP (Node.js and Express)</a></li>
+<li><a href="mcp-agent.zip">MCP agent: the coding agent from Lecture 10.2, connected to the task tracker over MCP</a></li>
+<li><a href="https://pages.ramapo.edu/~sfrees/courses/cmps369/">Web Application Development</a> — Scott Frees. A full course on how web applications work, from networking and HTTP through Express to AJAX and REST APIs.</li>
+<li><a href="https://webfoundationsbook.com/wfbook/">Foundations of Web Development</a> — Scott Frees. The course&#39;s textbook. For students new to the web, these chapters cover what this lecture assumes:<ul>
+<li><a href="https://webfoundationsbook.com/wfbook/http/http">Chapter 3: Hypertext Transfer Protocol</a>, especially <a href="https://webfoundationsbook.com/wfbook/http/verbs.html">3.3 Verbs: Requests and Responses</a>. How HTTP requests and responses work.</li>
+<li><a href="https://webfoundationsbook.com/wfbook/level-ups.html">7.1 Server-side Level-ups</a> and <a href="https://webfoundationsbook.com/wfbook/express/using-express.html">12.1 Using Express</a>. How an ordinary server-side web application handles requests.</li>
+<li><a href="https://webfoundationsbook.com/wfbook/js-http/hs-http">Chapter 19: JavaScript and HTTP (AJAX, REST)</a>, especially <a href="https://webfoundationsbook.com/wfbook/js-http/ajax.html">19.1 Overview of AJAX</a> and <a href="https://webfoundationsbook.com/wfbook/js-http/rest.html">19.2 Web APIs and REST</a>. What a REST API is, and how code calls one and gets JSON back.</li>
+</ul>
+</li>
+<li><a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0 Specification</a> — JSON-RPC Working Group. The message format MCP uses: requests, responses, and errors, with examples.</li>
+<li><a href="https://modelcontextprotocol.io/docs/getting-started/intro">What is the Model Context Protocol (MCP)?</a> — modelcontextprotocol.io. The official introduction, with the definition and the USB-C analogy.</li>
+<li><a href="https://modelcontextprotocol.io/docs/learn/architecture">Architecture overview</a> — modelcontextprotocol.io. Hosts, clients, and servers; the data and transport layers; the primitives; a worked <code>tools/list</code> and <code>tools/call</code> exchange.</li>
+<li><a href="https://blog.modelcontextprotocol.io/posts/2026-07-28/">The 2026-07-28 Specification</a> — MCP blog. The stateless core, extensions, the deprecation policy, and SDK adoption figures.</li>
+<li><a href="https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/">MCP Apps</a> — MCP blog. The first official extension: tools that return interactive interfaces.</li>
+<li><a href="https://claude.com/blog/skills-explained">Skills explained: How Skills compares to prompts, Projects, MCP, and subagents</a> — Anthropic. Where MCP and skills differ, and how to use them together.</li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Tool search tool</a> — Claude Platform Docs. Deferred tool loading, the five-server token example, and when to use it.</li>
+<li><a href="https://www.anthropic.com/engineering/advanced-tool-use">Introducing advanced tool use</a> — Anthropic Engineering. The token cost of MCP tool definitions and the measured effect of tool search.</li>
+<li><a href="https://www.anthropic.com/engineering/code-execution-with-mcp">Code execution with MCP</a> — Anthropic Engineering. MCP tools as code files, read on demand.</li>
+<li><a href="https://www.anthropic.com/news/donating-the-model-context-protocol-and-establishing-of-the-agentic-ai-foundation">Donating the Model Context Protocol and establishing the Agentic AI Foundation</a> — Anthropic. Governance, founding members, and adoption numbers.</li>
+<li><a href="https://code.claude.com/docs/en/mcp">Connect Claude Code to tools via MCP</a> — Claude Code Docs. A production host: adding local and remote servers, and the advice to trust each server before connecting it.</li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/mcp-connector">MCP connector</a> — Claude Platform Docs. Connecting remote MCP servers from the Messages API.</li>
+<li><a href="https://ts.sdk.modelcontextprotocol.io/v2/">MCP TypeScript SDK (v2)</a> and <a href="https://github.com/modelcontextprotocol/python-sdk">MCP Python SDK</a> — The official SDKs the demo uses.</li>
+</ul>
+</div>
+</body>
+</html>

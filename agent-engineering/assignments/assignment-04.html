@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 4 — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a></div></nav>
+<div class="page_content"><h1>Assignment 4: Search, Memory, and Skills</h1>
+<p><strong>Agent Engineering | Assignment 4</strong>
+<strong>Prerequisites:</strong> Assignment 3. Experiment 1 needs Module 8, Experiment 2 needs Module 9, Experiment 3 needs Module 10, and the last two report sections need Module 11.
+<strong>Starter kit:</strong> <a href="assignment-04.zip">Download assignment-04.zip</a>. Unzip it to get the <code>assignment-04/</code> folder.
+<strong>You hand in:</strong> your three input files, your <code>SKILL.md</code>, and your completed <code>report.md</code></p>
+<hr>
+<h2>Premise</h2>
+<p>The coding agent from Assignment 3 forgets everything when a session ends, knows only what was in its training data, and has no way to learn a project&#39;s conventions except from its system prompt.</p>
+<p>The starter kit is the complete agent, with three parts that fix those problems:</p>
+<ul>
+<li><strong>Web search</strong> brings current information into the context (Module 8).</li>
+<li><strong>Memory</strong> keeps notes in a file that the next session reads (Module 9).</li>
+<li><strong>Skills</strong> give the agent instructions it loads only when a task needs them (Module 10).</li>
+</ul>
+<p>Each part can be turned on and off. Three scripts run the agent both ways and measure the difference. You write the inputs and one skill, run the scripts, and explain what you find. You do not write any code.</p>
+<hr>
+<h2>Steps</h2>
+<ol>
+<li><strong>Set up.</strong> Follow <code>README.md</code> in the starter kit. Run <code>python reset.py</code>, then <code>python agent.py</code>, and ask the agent one question to check that your API key works.</li>
+<li><strong>Web search.</strong> Write three questions in <code>search_questions.txt</code>. Run <code>python exp_search.py</code>.</li>
+<li><strong>Memory.</strong> Write a rule and two requests in <code>memory_test.txt</code>. Run <code>python exp_memory.py</code>.</li>
+<li><strong>Skills.</strong> Write your skill in <code>skills/my-skill/SKILL.md</code> and a request in <code>skill_test.txt</code>. Run <code>python exp_skills.py</code>.</li>
+<li><strong>Report.</strong> Fill in <code>report.md</code>.</li>
+</ol>
+<p>The three experiments together take about 3 minutes and cost less than $1 in API credits.</p>
+<hr>
+<h2>The Project the Agent Works On</h2>
+<p>The agent works in <code>workspace/</code>, a copy of a small Python project. Its main file, <code>grades.py</code>, has two functions: <code>average(scores)</code> and <code>letter_grade(score)</code>. Your requests in Experiments 2 and 3 ask for small changes to it, such as a new function. Every experiment restores the project before it runs.</p>
+<hr>
+<h2>Experiment 1: Web Search</h2>
+<p>A model knows only what was in its training data. This experiment asks questions whose answers changed after that.</p>
+<p>Write three questions about something that changes: the newest version of a programming tool, a recent release, or a recent event. Search the web yourself, and write the correct answer after each question. The script asks each question twice, each in a new session: once with web search off and once with it on.</p>
+<hr>
+<h2>Experiment 2: Memory</h2>
+<p>Each session starts with an empty context. This experiment tests whether a rule you give the agent in one session reaches the next one.</p>
+<p>Write a rule the agent would not follow on its own, such as a naming or comment style, and two requests the rule applies to. The script runs two sessions, first with memory off and then with memory on. Session 1 gets your rule and your first request. Session 2 starts with an empty context and a clean copy of the project, and gets your second request. With memory on, its only way to know your rule is the notes the agent saved.</p>
+<hr>
+<h2>Experiment 3: Skills</h2>
+<p>The kit comes with three skills: <code>write-tests</code>, <code>commit-message</code>, and <code>ffmpeg</code>. You write a fourth.</p>
+<p>Your skill tells the agent how to do one kind of task in this project. Choose something the agent would not do on its own, so you can see whether it used the skill. For example, it could tell the agent to record every change in a <code>CHANGELOG.md</code> file, in a format you choose. Write the description carefully: in progressive mode, the description is all the agent sees until it decides to load the skill.</p>
+<p>Then write one request your skill applies to. The script sends it in three modes: with no skills, with every skill pasted into the system prompt (inline), and with only each skill&#39;s name and description in the system prompt (progressive). It runs each mode three times, each in a new session, because the agent does not do exactly the same thing every run.</p>
+<hr>
+<h2>How the Results Are Labeled</h2>
+<p>A separate call to the model reads each result and labels it: CORRECT, WRONG, or NONE in Experiment 1, and FOLLOWED or IGNORED in Experiments 2 and 3. The labels are usually right, but not always. Read the transcripts in <code>results/</code> before you answer the questions. If you disagree with a label, say so in your answer.</p>
+<p>Search results change from day to day, and the agent does not do exactly the same thing every run. A result that surprises you is still a result. Report it and explain it.</p>
+<hr>
+<h2>Submission</h2>
+<pre><code>assignment-04/
+├── report.md
+├── search_questions.txt
+├── memory_test.txt
+├── skill_test.txt
+└── skills/my-skill/SKILL.md
+</code></pre>
+<p>The grader runs the three scripts with your files. The numbers will differ a little from yours; the patterns should not.</p>
+<hr>
+<h2>Rubric (40 points)</h2>
+<p>Each question in <code>report.md</code> shows its points.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th align="center">Points</th>
+<th>Full credit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Inputs</td>
+<td align="center">5</td>
+<td>Each input file is written by you and works with its script (1 point each). Your <code>SKILL.md</code> has a clear description and instructions the agent can follow (2 points).</td>
+</tr>
+<tr>
+<td>Experiment 1</td>
+<td align="center">8</td>
+<td>The tables, quoted replies, the source of the extra tokens, and a clear contrast between web search and reading a file.</td>
+</tr>
+<tr>
+<td>Experiment 2</td>
+<td align="center">8</td>
+<td>The table and notes, why a new session forgets, and what unlimited notes would cost.</td>
+</tr>
+<tr>
+<td>Experiment 3</td>
+<td align="center">8</td>
+<td>The table and skill, why inline costs more, and how the description decides when a skill loads.</td>
+</tr>
+<tr>
+<td>Safety and other tools</td>
+<td align="center">6</td>
+<td>A specific injection path with a specific guard, and a task that suits an MCP server better than a skill.</td>
+</tr>
+<tr>
+<td>The complete agent</td>
+<td align="center">5</td>
+<td>One sentence per part, based on your results, and a reasoned choice of what to remove.</td>
+</tr>
+</tbody></table>
+<p>The most common way to lose points is to answer in general terms. &quot;Memory helps the agent remember&quot; is not enough. Say what your results showed: which note was saved, which session followed the rule, and how many tokens it cost.</p>
+<hr>
+<h2>What You Will Learn</h2>
+<ul>
+<li>What retrieval adds to an agent, and what it costs in tokens.</li>
+<li>Why each session starts empty, and how a notes file carries a rule from one session to the next.</li>
+<li>How progressive disclosure keeps skills from filling the context, and why a skill&#39;s description matters.</li>
+<li>Where text the agent did not write can carry instructions, and how to limit the damage.</li>
+</ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skills and Progressive Disclosure — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a></div></nav>
+<div class="page_content"><h1>Skills and Progressive Disclosure</h1>
+<p><strong>Module 10, Lecture 10.1 | Agent Skills</strong></p>
+<p>Agents need procedural knowledge: how to do a particular kind of task well. Using ffmpeg as the running example, this lecture shows why that knowledge fits poorly in a system prompt, in fine-tuning, or in RAG over a manual. A model knows ffmpeg from training, but its knowledge mixes twenty years of versions, and some mistakes run cleanly while producing the wrong result. A skill is a folder with a <code>SKILL.md</code> file (YAML frontmatter plus a markdown body) and optional reference files and scripts, in an open format that many agents support. Skills load through progressive disclosure: names and descriptions at startup, the body when a task matches, and other files only as needed. The lecture gives five reasons this works: you pay for what you use, less text means better attention, the model retrieves by reasoning about meaning, each level is a decision, and the library can grow without growing the context. It also shows that a loaded skill stays in the context for every later call, so the savings come from what is never loaded. A skill&#39;s description is its retrieval key, and a vague one means the skill never loads. The lecture closes by treating skills as retrieval: model-driven, step-by-step augmentation of the context with procedures, following the same principle as token-efficient tools, RAG, and memory.</p>
+<p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="ffmpeg-skill.zip" download>ffmpeg skill (ffmpeg-skill.zip)</a><span class="download-detail">the example skill from this lecture</span></li>
+  </ul>
+</div>
+<video class="lecture-video" controls preload="metadata">
+  <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-10-01.mp4" type="video/mp4">
+</video>
+
+<h2>Additional Resources</h2>
+<ul>
+<li><a href="slides.html">Lecture slides</a></li>
+<li><a href="ffmpeg-skill.zip">ffmpeg skill: the example skill from this lecture</a></li>
+<li><a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Equipping agents for the real world with Agent Skills</a> — Anthropic Engineering. The post that introduced Agent Skills: the three levels of loading, a PDF skill example, and scripts whose code never enters the context.</li>
+<li><a href="https://agentskills.io/specification">Agent Skills Specification</a> — agentskills.io. The open standard: required and optional frontmatter fields, naming rules, folder conventions, and size guidance.</li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a> — Claude Platform Docs. How skills load in the Claude API and apps, with token figures for each level and security guidance.</li>
+<li><a href="https://code.claude.com/docs/en/skills">Extend Claude with skills</a> — Claude Code Docs. How a production coding agent discovers skills, budgets their descriptions, and loads them.</li>
+<li><a href="https://github.com/anthropics/skills">anthropics/skills</a> — GitHub. Anthropic&#39;s public collection of example skills, with a template for writing your own.</li>
+<li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a> — Anthropic Engineering. Just-in-time context and progressive disclosure as general strategies for agents.</li>
+<li><a href="https://simonwillison.net/2025/Oct/16/claude-skills/">Claude Skills are awesome, maybe a bigger deal than MCP</a> — Simon Willison. Argues that skills are simple, token-efficient, and more important than MCP.</li>
+<li><a href="https://www.nngroup.com/articles/progressive-disclosure/">Progressive Disclosure</a> — Jakob Nielsen, Nielsen Norman Group. The user-interface design principle the term comes from: show the important options first and the rest on request.</li>
+<li><a href="https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation">Donating Agent Skills to the Agentic AI Foundation</a> — Anthropic. The standard&#39;s move to open governance under the Linux Foundation.</li>
+<li><a href="https://ffmpeg.org/ffmpeg.html">ffmpeg Documentation</a> — FFmpeg project. The official manual, which shows how much a skill leaves out.</li>
+</ul>
+</div>
+</body>
+</html>

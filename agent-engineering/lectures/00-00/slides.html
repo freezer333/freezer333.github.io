@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Course Introduction — Agent Engineering</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="../../styles/slides.css">
+    <style>
+        /* Page-specific styles */
+        .feature {
+            display: inline-block;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.6em 1em;
+            margin: 0.3em;
+            font-size: 0.88em;
+        }
+        .feature strong {
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <textarea id="source">
+
+class: center, middle, inverse
+count: false
+# Agent Engineering
+
+.subtitle[Ramapo College · Prof. Scott Frees]
+
+---
+
+# What Is an Agent?
+
+> An **agent** is software that perceives its environment, reasons about what to do, and takes autonomous action to achieve goals.
+
+--
+
+At the center of every modern agent is a **large language model** (LLM). The LLM provides the reasoning. Your code provides the tools, the structure, and the boundaries.
+
+--
+
+.split-left[
+**Examples of agents:**
+- A coding agent that reads, edits, and tests code
+- A research agent that searches, reads, and summarizes
+- A customer service agent that looks up accounts and composes replies
+]
+
+.split-right[
+**The agent loop:**
+1. **Perceive** — gather information
+2. **Reason** — decide what to do (LLM)
+3. **Act** — execute an action (your code)
+4. Return to step 1
+]
+
+<div class="clear"></div>
+
+???
+Define agents concretely with real examples. The perception-reasoning-action loop is the central concept of the course. Keep it simple here — the first lecture goes deeper.
+
+---
+
+# What Is Agent Engineering?
+
+The discipline of designing, building, and managing agent systems:
+
+--
+
+| Area | What You'll Learn |
+|------|------------------|
+| **LLM Internals** | How LLMs work — enough to predict behavior and debug failures |
+| **Context Engineering** | How to structure the information agents receive |
+| **Tool Design** | How to give agents the ability to take action in the world |
+| **Memory & Context Mgmt** | How to keep agents effective over long interactions |
+| **Guardrails & Safety** | How to keep agents safe, reliable, and under control |
+| **Human-Agent Collaboration** | How humans and agents work together effectively |
+
+???
+Six areas that define the discipline. Each maps to one or more modules of the course. The table format lets students scan quickly.
+
+---
+class: center, middle, inverse
+# What This Course Is Not
+
+---
+
+# Common Misconceptions
+
+--
+
+**Not a prompt engineering tutorial**
+Prompting is one piece of agent engineering. We cover it, but it accounts for roughly 10% of what you'll learn.
+
+--
+
+**Not a course on using AI to write code for you**
+We use coding agents as examples, but the course is about building agents — for any domain.
+
+--
+
+**Not a framework walkthrough**
+We build the core components ourselves, then look at how existing tools and frameworks do the same job.
+
+--
+
+**Not an ML/AI theory course**
+You don't need backpropagation or the math behind transformers. We cover how LLMs work, and how they are trained, at the level you need to predict their behavior.
+
+???
+Address misconceptions early. Students choosing between electives need to know what they're signing up for.
+
+---
+class: center, middle, inverse
+# What You'll Build
+
+---
+
+# Concrete Deliverables
+
+Over the course, you build a coding agent and extend it:
+
+.split-left[
+- **Working coding agent** — the agent loop, file tools, and a tool registry
+- **Safety in code** — approved folders, and confirmation before risky actions
+- **Context management** — token-efficient tools and compaction
+- **Retrieval** — a web search tool that brings outside information into the context
+]
+
+.split-right[
+- **Memory** — information that lasts across sessions
+- **Skills** — instructions the agent loads only when it needs them
+- **Design document** — the complete agent, and why each component is there
+]
+
+<div class="clear"></div>
+
+--
+
+.info[The lectures build each component by hand in Python, starting from a coding agent of about 200 lines.]
+
+???
+Two-column layout keeps the list scannable. The assignments and the final project add these pieces to one agent, so the list is also the order students build it in. The info box captures the build-first philosophy without being preachy about it.
+
+---
+
+# What You'll Understand
+
+Beyond the code, you'll develop the ability to:
+
+--
+
+- **Evaluate** new AI frameworks and tools — because you've built the core parts yourself
+
+--
+
+- **Debug** agent behavior at the architectural level — trace problems through the agent loop
+
+--
+
+- **Design** agents for domains that don't have templates yet
+
+--
+
+- **Use AI tools more effectively** — context engineering improves every AI interaction, not just agent development
+
+???
+The last point is important for the recruitment angle. Even students who don't build AI products benefit from understanding how agents work.
+
+---
+
+# Why It Matters Beyond Building Agents
+
+Understanding agent architecture makes you a more effective user of every AI tool:
+
+--
+
+- When you understand **context engineering**, every AI interaction improves — you provide better input and get better output
+
+--
+
+- When you understand **tool design**, you can evaluate what an agent can and can't do reliably
+
+--
+
+- When you understand the **autonomy spectrum**, you know when to trust an agent's output and when to verify it
+
+--
+
+.callout[The same principles that make you a good agent engineer make you a better AI user — regardless of your role.]
+
+???
+Key recruitment point: this course isn't only for students who want to build AI products. The skills transfer to anyone who uses AI tools professionally.
+
+---
+
+# Prerequisites and Tools
+
+**What you need coming in:**
+- Comfort reading and writing code (Python preferred, but not required)
+- CS fundamentals — data structures, basic algorithms
+- No AI/ML background required
+
+--
+
+**What we use:**
+- **Python** — the standard language for AI engineering
+- **Anthropic API** (Claude) — clean, well-documented; patterns transfer to any LLM provider
+- **VS Code** or any editor you prefer
+
+--
+
+.info[The code complexity in this course is in the architecture, not the syntax. If you can write functions, use dictionaries, and handle basic control flow, you have enough Python.]
+
+???
+Reassure students about the Python requirement. Also clarify that no AI/ML background is needed — this is a software engineering course.
+
+---
+class: center, middle, inverse
+
+# Getting Started
+
+.subtitle[Enrolled? Continue to the first lecture: What Is an Agent?]
+
+.subtitle[Considering the course? Need help registering?  Email me at sfrees@ramapo.edu.]
+
+???
+Clean close. Two audiences: enrolled students know where to go next, prospective students know where to learn more.
+
+    </textarea>
+    <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+    <script>
+        var slideshow = remark.create({
+            ratio: '16:9',
+            highlightStyle: 'github',
+            highlightLines: true,
+            countIncrementalSlides: false,
+            navigation: { scroll: false }
+        });
+    </script>
+</body>
+</html>

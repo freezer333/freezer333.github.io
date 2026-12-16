@@ -1,0 +1,467 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Building a Skills System — Narrative — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a><span class="sep">/</span><a href="./">Lecture 10.2</a></div></nav>
+<div class="page_content"><h1>Building a Skills System</h1>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="skills-agent.zip" download>Skills agent (skills-agent.zip)</a><span class="download-detail">the coding agent with a skills system, three skills, and the demo</span></li>
+    <li><a class="download-link" href="ffmpeg-skill.zip" download>ffmpeg skill (ffmpeg-skill.zip)</a><span class="download-detail">the skill on its own, ready to copy into an agent</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
+
+<p>Lecture 10.1 explained what a skill is and why progressive disclosure works. This lecture adds a skills system to the coding agent from Module 6. The change is small: one new module, one new tool, and a few lines in the system prompt. The agent loop does not change.</p>
+<p>The code for this lecture is a complete, runnable agent in <code>skills-agent.zip</code>. The lecture is a guide to that code. Download it, follow its <code>README.md</code> to set it up, run the scripted session, and then talk to the agent yourself. Reading the code and experimenting with it is the learning activity.</p>
+<h2>The Example</h2>
+<p>The example gives a coding agent an ffmpeg skill and asks it to pull the speech out of a lecture video, ready for a transcription service.</p>
+<ul>
+<li><strong>The agent</strong> is the starter coding agent. It reads and writes files inside a <code>workspace/</code> folder. It cannot run commands.</li>
+<li><strong>The input</strong> is <code>workspace/media/talk.mov</code>, a 23-second clip of a lecture, with speech.</li>
+<li><strong>The skill</strong> is <code>skills/ffmpeg/</code>, the skill from Lecture 10.1: rules and reference files for writing ffmpeg commands.</li>
+<li><strong>The request</strong> is: &quot;Write a script make_audio.sh that saves the audio from media/talk.mov to media/talk.mp3, in a format I can send to a transcription service.&quot;</li>
+<li><strong>The result</strong> is a short script, <code>make_audio.sh</code>. Running it produces <code>talk.mp3</code>.</li>
+</ul>
+<p>The agent does not transcribe anything. It writes the script that prepares the audio, and a person runs that script.</p>
+<p>The request says only &quot;a format I can send to a transcription service.&quot; It does not say which sample rate, how many channels, or what to do if the output file already exists. The ffmpeg skill answers all three. The agent must find that skill and load it at the right moment, without being told to. The rest of this lecture builds the system that makes that happen.</p>
+<h2>Four Parts, Three Levels</h2>
+<p>A skills system has four parts:</p>
+<ol>
+<li><strong>Discover</strong>: scan the skills folder at startup.</li>
+<li><strong>Parse</strong>: read each <code>SKILL.md</code> and keep its name and description.</li>
+<li><strong>Inject</strong>: list the skills in the system prompt.</li>
+<li><strong>Load</strong>: give the model a tool that returns a skill&#39;s instructions, or one of its files, on request.</li>
+</ol>
+<p><img src="skills-system-architecture.png" alt="The skills system: discovery at startup, loading through a tool"></p>
+<p>Each part maps to a level of progressive disclosure from Lecture 10.1:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What enters the context</th>
+<th>Code</th>
+<th>When it runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Each skill&#39;s name and description</td>
+<td><code>discover_skills()</code>, <code>skills_prompt()</code></td>
+<td>Once, at startup</td>
+</tr>
+<tr>
+<td>2</td>
+<td>One skill&#39;s instructions</td>
+<td><code>load_skill(name)</code></td>
+<td>When the model calls the tool</td>
+</tr>
+<tr>
+<td>3</td>
+<td>One reference file or script</td>
+<td><code>load_skill(name, file)</code></td>
+<td>When the model needs that file</td>
+</tr>
+</tbody></table>
+<p>There are two phases. Discovery happens once, before the conversation starts. After that, everything else reaches the model only when the model asks for it.</p>
+<h2>The Starting Point</h2>
+<p>The agent is the one built in Modules 5 and 6. Three files are almost unchanged:</p>
+<ul>
+<li><code>agent.py</code>: the agent loop and a token tracker</li>
+<li><code>tools.py</code>: the file tools (<code>list_files</code>, <code>read_file</code>, <code>edit_file</code>) and the <code>TOOL_FUNCTIONS</code> registry</li>
+<li><code>system_prompt.md</code>: the system prompt</li>
+</ul>
+<p>The lecture adds:</p>
+<ul>
+<li><code>skills.py</code>: the skills system</li>
+<li><code>skills/</code>: three skills</li>
+<li><code>reset.py</code>: builds the demo workspace</li>
+<li><code>session.txt</code>: three scripted requests</li>
+<li><code>measure_skills.py</code>: counts the tokens each skill level costs</li>
+</ul>
+<p>The <code>skills/</code> folder holds three skills:</p>
+<pre><code>skills/
+├── commit-message/
+│   └── SKILL.md
+├── write-tests/
+│   └── SKILL.md
+└── ffmpeg/
+    ├── SKILL.md
+    ├── references/   (4 files)
+    └── scripts/probe.py
+</code></pre>
+<p>The <code>ffmpeg</code> skill is the large one, with reference files and a script. The other two are a single short file each. They are there to test selection: a good skills system loads the right skill for a request, and loads none when no skill applies.</p>
+<h2>Parsing and Discovery</h2>
+<h3>Parsing SKILL.md</h3>
+<p>A <code>SKILL.md</code> file is YAML frontmatter between two <code>---</code> lines, followed by a markdown body. Parsing it takes a few lines:</p>
+<pre><code class="language-python">def parse_skill(path):
+    &quot;&quot;&quot;Split a SKILL.md file into (frontmatter dict, markdown body).&quot;&quot;&quot;
+    with open(path, encoding=&quot;utf-8&quot;) as f:
+        text = f.read()
+    if not text.startswith(&quot;---&quot;):
+        raise ValueError(&quot;no frontmatter&quot;)
+    # &quot;---\n&lt;yaml&gt;\n---\n&lt;body&gt;&quot; splits into [&quot;&quot;, yaml, body]
+    _, frontmatter, body = text.split(&quot;---&quot;, 2)
+    return yaml.safe_load(frontmatter) or {}, body.strip()
+</code></pre>
+<p>Skills are easy to parse because they are plain markdown files. Much of the agent ecosystem is built on files like this, and that simplicity is part of why skills spread quickly.</p>
+<p>The frontmatter is real YAML, so the code uses a YAML parser. A description can span several lines or contain a colon, and a hand-written <code>key: value</code> parser breaks on both. The code calls <code>yaml.safe_load</code>, not <code>yaml.load</code>. A skill file is input from outside the program, and <code>safe_load</code> builds only plain data such as strings, lists, and dictionaries.</p>
+<h3>Discovery at Startup</h3>
+<p><code>discover_skills()</code> scans the skills folder and calls <code>parse_skill()</code> on each <code>SKILL.md</code>:</p>
+<pre><code class="language-python">SKILLS = {}  # name -&gt; {&quot;description&quot;: ..., &quot;dir&quot;: ...}
+
+def discover_skills(root=SKILLS_DIR):
+    &quot;&quot;&quot;Scan root/*/SKILL.md. Keep each skill&#39;s name and description only.&quot;&quot;&quot;
+    SKILLS.clear()
+    for folder in sorted(os.listdir(root)):
+        path = os.path.join(root, folder, &quot;SKILL.md&quot;)
+        if not os.path.isfile(path):
+            continue
+        try:
+            meta, _ = parse_skill(path)            # the body is thrown away
+        except (ValueError, yaml.YAMLError) as e:
+            print(f&quot;  [skills] skipped {folder}: {e}&quot;)
+            continue
+        name, description = meta.get(&quot;name&quot;), meta.get(&quot;description&quot;)
+        if not name or not description:
+            print(f&quot;  [skills] skipped {folder}: needs a name and a description&quot;)
+            continue
+        SKILLS[name] = {&quot;description&quot;: description, &quot;dir&quot;: os.path.join(root, folder)}
+    return SKILLS
+</code></pre>
+<p>Three design choices are visible here.</p>
+<p><strong>Discovery keeps level 1 only.</strong> It stores the name, the description, and the folder path. The body is parsed and thrown away. Startup reads every <code>SKILL.md</code> once and keeps a few dozen tokens from each.</p>
+<p><strong>A broken skill is skipped with a warning.</strong> One bad file should not stop the agent. The integration guide at agentskills.io recommends this lenient handling.</p>
+<p><strong>A skill with no description is skipped.</strong> The description is how the model decides when to use a skill. Without one, the skill could never be chosen.</p>
+<p><code>agent.py</code> calls <code>discover_skills()</code> once, at startup, before the first API call. Nothing rescans the folder during a session. A skill added while the agent runs appears after a restart.</p>
+<h2>Putting Skills in the System Prompt</h2>
+<p>Discovery does not talk to the model. The model learns which skills exist from a block of text appended to the system prompt:</p>
+<pre><code class="language-python">def skills_prompt(skills):
+    &quot;&quot;&quot;The block appended to the system prompt: one entry per skill.&quot;&quot;&quot;
+    lines = [
+        &quot;## Skills&quot;,
+        &quot;&quot;,
+        &quot;Skills hold instructions for specific kinds of tasks. When a task matches&quot;,
+        &quot;a skill&#39;s description, call load_skill with that name before you start,&quot;,
+        &quot;and follow the instructions it returns. Load a skill&#39;s other files only&quot;,
+        &quot;when the task needs them.&quot;,
+        &quot;&quot;,
+        &quot;&lt;available_skills&gt;&quot;,
+    ]
+    for name, skill in skills.items():
+        lines.append(f&#39;&lt;skill name=&quot;{name}&quot;&gt;{skill[&quot;description&quot;]}&lt;/skill&gt;&#39;)
+    lines.append(&quot;&lt;/available_skills&gt;&quot;)
+    return &quot;\n&quot;.join(lines)
+</code></pre>
+<p>The model sees this at the end of its system prompt (descriptions shortened here):</p>
+<pre><code class="language-xml">&lt;available_skills&gt;
+&lt;skill name=&quot;commit-message&quot;&gt;Write git commit messages in this project&#39;s
+  format. Use when the user asks for a commit message, ...&lt;/skill&gt;
+&lt;skill name=&quot;ffmpeg&quot;&gt;Write correct ffmpeg and ffprobe commands and shell
+  scripts to convert, compress, resize, trim, and join video, ...&lt;/skill&gt;
+&lt;skill name=&quot;write-tests&quot;&gt;Write pytest unit tests that follow this
+  project&#39;s testing conventions. Use when asked to add, ...&lt;/skill&gt;
+&lt;/available_skills&gt;
+</code></pre>
+<p>The block has two parts, and both matter. The list tells the model what exists. The instruction paragraph tells the model what to do about it: load a skill before starting a matching task, and load other files only when needed. Without the instruction, the model may see the list and never act on it.</p>
+<p>The XML tags are not special. Plain text would also work. As Lecture 5.1 discussed, a little structure helps the model separate data from instructions.</p>
+<p>The block is built once and is the same on every API call. It becomes part of the stable prefix of the context, so it caches with the rest of the system prompt.</p>
+<h2>Loading on Demand</h2>
+<h3>One Tool for Levels 2 and 3</h3>
+<p>The system prompt holds only names and short descriptions. When the model decides a skill is relevant, it needs a way to get the rest. That is a tool:</p>
+<pre><code class="language-python">LOAD_SKILL_TOOL = {
+    &quot;name&quot;: &quot;load_skill&quot;,
+    &quot;description&quot;: (
+        &quot;Load a skill&#39;s instructions (its SKILL.md), or one of the skill&#39;s &quot;
+        &quot;other files, such as references/audio.md.&quot;
+    ),
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;name&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;A skill name from &lt;available_skills&gt;.&quot;},
+            &quot;file&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;description&quot;: &quot;A path inside the skill folder. Omit it to load SKILL.md.&quot;,
+            },
+        },
+        &quot;required&quot;: [&quot;name&quot;],
+    },
+}
+</code></pre>
+<p>The <code>file</code> parameter is optional. With only a name, the tool returns the skill&#39;s instructions: level 2. With a name and a path, it returns one file from the skill&#39;s folder, such as a reference file or a script: level 3. One tool covers both levels.</p>
+<p>The model learns which files exist from the skill&#39;s own instructions. The body of the ffmpeg skill ends with a list of its reference files and what each one covers.</p>
+<h3>The Implementation</h3>
+<pre><code class="language-python">def load_skill(name, file=&quot;SKILL.md&quot;):
+    &quot;&quot;&quot;Return a skill&#39;s instructions (level 2) or one of its files (level 3).&quot;&quot;&quot;
+    skill = SKILLS.get(name)
+    if skill is None:
+        return f&quot;Error: no skill named &#39;{name}&#39;. Available: {&#39;, &#39;.join(SKILLS)}&quot;
+    root = os.path.realpath(skill[&quot;dir&quot;])
+    target = os.path.realpath(os.path.join(root, file))
+    if not target.startswith(root + os.sep):  # block ../ escapes
+        return &quot;Error: the file must be inside the skill folder.&quot;
+    if not os.path.isfile(target):
+        return f&quot;Error: &#39;{name}&#39; has no file &#39;{file}&#39;. Files: {&#39;, &#39;.join(skill_files(root))}&quot;
+    if target == os.path.join(root, &quot;SKILL.md&quot;):
+        _, body = parse_skill(target)  # the frontmatter is already in the prompt
+        return body
+    with open(target, encoding=&quot;utf-8&quot;) as f:
+        return f.read()
+</code></pre>
+<p>Like every tool, <code>load_skill</code> must be written defensively. A model can ask for a skill that does not exist, or for a file that was never there. The tool handles three cases:</p>
+<ul>
+<li><strong>Paths outside the skill.</strong> The code resolves the path and checks that it stays inside the skill&#39;s folder, the same defense as <code>validate_path</code> in Lecture 6.2. A call such as <code>load_skill(&quot;ffmpeg&quot;, &quot;../../.env&quot;)</code> is refused.</li>
+<li><strong>Mistakes the model can fix.</strong> An unknown name returns the list of available skills. A missing file returns the list of files that exist. As Lecture 6.3 showed, an error message that says how to correct the call lets the model succeed on the next try.</li>
+<li><strong>Duplicate text.</strong> The tool strips the frontmatter before returning the body. The model already has the name and description from the system prompt.</li>
+</ul>
+<p>The complete module is in <code>skills.py</code>.</p>
+<h3>Why a Dedicated Tool?</h3>
+<p>The agent already has <code>read_file</code>. The model could read <code>SKILL.md</code> with it, and the agentskills.io integration guide accepts either approach. A dedicated tool has four advantages:</p>
+<ul>
+<li>It works even when the agent&#39;s file tools cannot reach the skills folder.</li>
+<li>It can strip the frontmatter.</li>
+<li>It restricts reads to skill folders.</li>
+<li>It makes skill loads easy to see in a log and easy to measure.</li>
+</ul>
+<p>Production agents use both designs. Claude Code has a dedicated Skill tool. In the Claude API, Claude reads <code>SKILL.md</code> with a shell command inside a container.</p>
+<h3>Where the Skill Lands</h3>
+<p>The skill&#39;s body arrives as a tool result, so it goes into the messages, not into the system prompt. This is the same path as any other retrieval in Module 8. It also protects caching: the system prompt stays identical on every call. Rewriting the system prompt each time a skill loads would break the cache.</p>
+<p>Once loaded, the body stays in the conversation for every later call, as Lecture 10.1 noted. If compaction later summarizes it away, the model can call <code>load_skill</code> again. The tool returns the same text every time.</p>
+<h2>Wiring It In</h2>
+<p>The agent needs two changes. The first is one entry in the tool registry in <code>tools.py</code>:</p>
+<pre><code class="language-python">from skills import load_skill
+
+TOOL_FUNCTIONS = {
+    &quot;list_files&quot;: (list_files, &quot;path&quot;),
+    &quot;read_file&quot;: (read_file, &quot;filename&quot;),
+    &quot;edit_file&quot;: (edit_file, &quot;path&quot;),
+    &quot;load_skill&quot;: (load_skill, None),
+}
+</code></pre>
+<p>The second is a few lines at startup in <code>agent.py</code>:</p>
+<pre><code class="language-python">tools = TOOLS
+if args.skills != &quot;off&quot;:
+    skills = discover_skills()
+    if args.skills == &quot;progressive&quot;:
+        system_prompt += &quot;\n\n&quot; + skills_prompt(skills)
+        tools = TOOLS + [LOAD_SKILL_TOOL]
+    else:  # &quot;inline&quot;: every file, up front
+        system_prompt += &quot;\n\n&quot; + inline_prompt(skills)
+</code></pre>
+<p>The agent loop and <code>dispatch_tool</code> do not change. This is the benefit of the registry from Lecture 6.3: a new tool is one entry. To the agent, <code>load_skill</code> is one more tool alongside <code>list_files</code>, <code>read_file</code>, and <code>edit_file</code>.</p>
+<p>The <code>--skills</code> option exists for measurement. <code>progressive</code> is the default and is the design described above. <code>inline</code> pastes every file of every skill into the system prompt. <code>off</code> runs with no skills.</p>
+<p>The same steps add skills to any agent with a tool registry: copy in <code>skills.py</code> and the <code>skills/</code> folder, register <code>load_skill</code>, add <code>LOAD_SKILL_TOOL</code> to the tool list, and append the output of <code>skills_prompt()</code> to the system prompt. <code>skills.py</code> does not depend on the other tools.</p>
+<h2>Running the Example</h2>
+<h3>Start With the README</h3>
+<p><code>skills-agent.zip</code> does not run as downloaded. It holds no virtual environment, no API key, and no workspace. Its <code>README.md</code> lists the four steps that create them:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Command</th>
+<th>What it creates</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>python3 -m venv venv</code>, then <code>source venv/bin/activate</code></td>
+<td>An isolated Python for this project</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>pip install -r requirements.txt</code></td>
+<td>The <code>anthropic</code>, <code>python-dotenv</code>, and <code>pyyaml</code> packages</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Create <code>.env</code> with <code>ANTHROPIC_API_KEY=sk-ant-...</code></td>
+<td>The key that <code>agent.py</code> reads at startup</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>python reset.py</code></td>
+<td><code>workspace/</code>, the demo project</td>
+</tr>
+</tbody></table>
+<p>Every code example in this course comes with a README. It gives the setup steps, the commands to run, and the fix for each common error. Read it before running anything.</p>
+<h3>The Workspace</h3>
+<p><code>python reset.py</code> builds the folder the agent works in:</p>
+<pre><code>skills-agent/
+├── agent.py, skills.py, tools.py      the agent
+├── skills/                            the three skills
+└── workspace/                         the demo project
+    ├── README.md                      describes the project
+    ├── utils.py                       timestamp helpers
+    └── media/
+        └── talk.mov                   the input: a 23-second lecture clip, with speech
+</code></pre>
+<p>The agent can read and write only inside <code>workspace/</code>. Running <code>reset.py</code> again restores the folder to this state.</p>
+<p>The ffmpeg skill includes a script, <code>probe.py</code>, that prints a media file&#39;s properties. Running it on the input shows the audio the demo starts with:</p>
+<pre><code>$ python skills/ffmpeg/scripts/probe.py workspace/media/talk.mov
+video:     h264 1920x1080 30.0 fps, pix_fmt yuv420p
+audio:     aac 44100 Hz, 2 ch (stereo)
+</code></pre>
+<h3>The Session</h3>
+<p><code>session.txt</code> holds three requests, one per line. This command sends them in order:</p>
+<pre><code class="language-bash">python agent.py --script session.txt
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Turn</th>
+<th>Request</th>
+<th>What the agent should do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>What is this project?</td>
+<td>Read the workspace files. Load no skill.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Write a script make_audio.sh that saves the audio from media/talk.mov to media/talk.mp3, in a format I can send to a transcription service.</td>
+<td>Load the <code>ffmpeg</code> skill, then create <code>workspace/make_audio.sh</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Add tests for format_timestamp in utils.py.</td>
+<td>Load the <code>write-tests</code> skill, then create <code>workspace/tests/test_utils.py</code></td>
+</tr>
+</tbody></table>
+<p>The three turns test three behaviors. Turn 1 matches no skill, so nothing should load. Turn 2 matches the ffmpeg skill. Turn 3 matches a different skill, with no change to the code.</p>
+<p>The model chooses what to load, so runs differ. In turn 2 it sometimes also loads <code>references/audio.md</code>, and sometimes finds the body of the skill sufficient.</p>
+<h3>What the Terminal Shows</h3>
+<p>Turn 2 prints output like this:</p>
+<pre><code>[skills] progressive: commit-message, ffmpeg, write-tests
+
+You: Write a script make_audio.sh that saves the audio from media/talk.mov to media/talk.mp3, ...
+  [tool] load_skill(name=ffmpeg) -&gt; # ffmpeg\n\nThese instructions target ffmpeg 8.x. ...
+  [tool] edit_file(path=make_audio.sh, old_str=, new_str=#!/usr/bin/env bash ...) -&gt; Created make_audio.sh
+
+Agent: Created make_audio.sh. Here&#39;s what it does: ...
+
+[turn 2: 3 calls, 9,461 in / 440 out]
+</code></pre>
+<p>Four kinds of line are worth finding:</p>
+<ul>
+<li>The <code>[skills]</code> line at the top shows that discovery ran at startup and found three skills.</li>
+<li>The <code>[tool] load_skill(...)</code> line shows the model asking for a skill&#39;s instructions. This is the line to watch for.</li>
+<li>The <code>[tool] edit_file(...) -&gt; Created make_audio.sh</code> line shows the agent writing a file into <code>workspace/</code>.</li>
+<li>The <code>[turn 2: ...]</code> line gives the API calls and tokens for the turn. A summary prints after the last turn.</li>
+</ul>
+<p>Token counts and wording vary from run to run.</p>
+<h3>The Script the Agent Wrote</h3>
+<p>One run produced this <code>workspace/make_audio.sh</code>:</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
+
+ffmpeg -n -i media/talk.mov \
+  -vn \
+  -ac 1 \
+  -ar 16000 \
+  -c:a libmp3lame \
+  -b:a 64k \
+  media/talk.mp3
+</code></pre>
+<p>Several lines follow rules in <code>skills/ffmpeg/SKILL.md</code>:</p>
+<ul>
+<li><code>set -euo pipefail</code> makes the script stop on the first error.</li>
+<li><code>-n</code> tells ffmpeg never to overwrite an existing file.</li>
+<li><code>-ac 1 -ar 16000</code> produces mono audio at 16 kHz, the format the skill prescribes for transcription.</li>
+</ul>
+<p>The request mentioned none of these. They came from the skill. Opening <code>make_audio.sh</code> beside <code>SKILL.md</code> and matching lines to rules is the clearest way to see what the skill contributed.</p>
+<h3>Running the Script</h3>
+<pre><code>$ cd workspace
+$ bash make_audio.sh
+$ ls -lh media
+talk.mov    857K     the input, unchanged
+talk.mp3    182K     new: the audio
+
+$ python ../skills/ffmpeg/scripts/probe.py media/talk.mp3
+duration:  23.22 s
+audio:     mp3 16000 Hz, 1 ch (mono)
+</code></pre>
+<p>The script creates one new file, <code>workspace/media/talk.mp3</code>, and leaves the input untouched. The file holds the same 23 seconds of speech with no video. The audio changed from 44,100 Hz stereo to 16,000 Hz mono. A second run of the script is refused with &quot;already exists,&quot; which is the <code>-n</code> rule at work.</p>
+<p>The script needs ffmpeg installed. It is a bash script, so on Windows it runs in Git Bash or WSL, not in PowerShell. Asking the agent for a Windows batch file that does the same job is a useful experiment.</p>
+<h3>Experiment</h3>
+<p>The scripted session is a starting point. Run <code>python agent.py</code> with no options to type requests yourself. Ask for other ffmpeg tasks and see which reference files the agent loads. Edit <code>session.txt</code>. Write a new skill, add its folder to <code>skills/</code>, restart the agent, and see whether your description is good enough for the model to choose it.</p>
+<h2>What Progressive Disclosure Saves</h2>
+<p><code>measure_skills.py</code> counts tokens with the token counting API, which makes no model call and costs nothing. It reports what each level of each skill costs when it enters the context:</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Level 1: name and description</th>
+<th>Level 2: body</th>
+<th>Level 3: each file</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>commit-message</code></td>
+<td>38</td>
+<td>153</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>write-tests</code></td>
+<td>38</td>
+<td>268</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>ffmpeg</code></td>
+<td>91</td>
+<td>1,221</td>
+<td>624 to 1,292 (five files)</td>
+</tr>
+</tbody></table>
+<p>It also reports the fixed cost of every API call, which is the system prompt plus the tool definitions, in each mode:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Fixed input tokens per call</th>
+<th>Added by skills</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>off</code></td>
+<td>992</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>progressive</code></td>
+<td>1,355</td>
+<td>363</td>
+</tr>
+<tr>
+<td><code>inline</code></td>
+<td>8,573</td>
+<td>7,581</td>
+</tr>
+</tbody></table>
+<p>With progressive disclosure, three skills add 363 tokens to every call: the skills block and the <code>load_skill</code> tool definition. Loading everything up front adds 7,581 tokens to every call, whether or not the request involves video, tests, or commits. The gap grows with every skill added to the library. A new skill adds a few dozen tokens to the fixed cost in progressive mode, and its full size in inline mode.</p>
+<p>Progressive disclosure is not free once a skill loads. In the session above, turn 2 pays for the ffmpeg body, and that text stays in the context for the rest of the conversation. The savings come from what is never loaded: the four reference files in most runs, and the two skills the request does not need.</p>
+<h2>Limits and Extensions</h2>
+<p><strong>The agent cannot run a skill&#39;s scripts.</strong> The ffmpeg skill includes <code>scripts/probe.py</code>, but this agent has no tool that runs commands. The model can read the script with <code>load_skill</code>, and a person can run it. Running it from the agent needs a new tool. A narrow option is a tool that runs only scripts inside skill folders. A general shell tool is more flexible and needs the guardrails covered later in the course.</p>
+<p><strong>The model might not call <code>load_skill</code>.</strong> When a skill should have loaded and did not, check its description first. Lecture 10.1 showed that the description is the retrieval key, and a vague one means the skill is never chosen. Then check the instruction paragraph in the skills block. Some agents also let the user invoke a skill directly by name. Claude Code does this with <code>/skill-name</code>, and the same idea is easy to add to this agent&#39;s input loop.</p>
+<p><strong>Skills written for other agents mostly work.</strong> The skills here follow the Agent Skills standard, so a skill written for Claude Code loads in this agent, and the ffmpeg skill can be copied into Claude Code. Two things can differ. Other agents define optional frontmatter fields, such as <code>allowed-tools</code>, that this agent ignores. And a skill&#39;s instructions may assume tools, such as a shell, that this agent does not have.</p>
+<h2>Takeaways</h2>
+<ol>
+<li><strong>A skills system has four parts:</strong> discover, parse, inject, and load.</li>
+<li><strong>Startup keeps only names and descriptions.</strong> The rest loads through a tool, when a request needs it.</li>
+<li><strong>The agent changes very little:</strong> one new tool and a few lines in the system prompt. The agent loop is untouched.</li>
+<li><strong>The skill shaped the result.</strong> The script followed rules the request never mentioned.</li>
+<li><strong>The fixed cost stays small.</strong> Three skills add 363 tokens per call when disclosed progressively, and 7,581 when loaded up front.</li>
+</ol>
+</div>
+</body>
+</html>

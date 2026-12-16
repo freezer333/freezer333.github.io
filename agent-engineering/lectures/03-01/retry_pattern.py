@@ -4,6 +4,17 @@ Agent Engineering
 
 Every production agent needs error handling. This script demonstrates
 the retry pattern you'll use in every project.
+
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    pip install -r requirements.txt
+    python retry_pattern.py
+
+API key: this script reads ANTHROPIC_API_KEY from your shell environment.
+Set it in the terminal before you run the script:
+    macOS / Linux:        export ANTHROPIC_API_KEY=sk-ant-your-key-here
+    Windows PowerShell:   $env:ANTHROPIC_API_KEY="sk-ant-your-key-here"
 """
 
 import time

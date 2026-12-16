@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to Agent Engineering — Narrative — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a><span class="sep">/</span><a href="./">Course Introduction</a></div></nav>
+<div class="page_content"><h1>Welcome to Agent Engineering</h1>
+<p>Agent Engineering is a course about building AI agents in code. Students write the core parts of an agent themselves in Python, starting from a small coding agent and extending it with safety checks, context management, retrieval, memory, and skills. This introduction defines what an agent is, describes what the discipline of agent engineering covers, states what the course does not cover, and lists what you build, what you need coming in, and the tools the course uses.</p>
+<hr>
+<h2>What Is an Agent?</h2>
+<p>An <strong>agent</strong> is software that perceives its environment, reasons about what to do, and takes autonomous action to achieve goals. The definition is not new. Researchers have studied agents for decades, and much of the vocabulary in this course predates the current wave of AI tools. What changed is that large language models (LLMs) made agents far easier to build and far more capable.</p>
+<p>At the center of every modern agent is an LLM. The LLM provides the reasoning: it reads the situation and decides what to do next. Before LLMs, a developer had to anticipate that reasoning and write it in code ahead of time. Your code still provides everything around the model: the tools the agent can use, the structure of its work, and the boundaries it must stay within. This surrounding code is often called the agent&#39;s <strong>harness</strong>.</p>
+<p>Agents already appear in many forms:</p>
+<ul>
+<li>A <strong>coding agent</strong>, such as Claude Code or Codex, reads, writes, edits, and tests code.</li>
+<li>A <strong>research agent</strong> searches for sources, reads them, and summarizes what it found.</li>
+<li>A <strong>customer service agent</strong> reads a message, looks up account information, and composes a reply.</li>
+</ul>
+<p>Each of these runs the same cycle, called the <strong>agent loop</strong>:</p>
+<ol>
+<li><strong>Perceive</strong> — gather information from the environment.</li>
+<li><strong>Reason</strong> — decide what to do. The LLM does this step.</li>
+<li><strong>Act</strong> — carry out an action. Your code does this step.</li>
+<li>Return to step 1 and perceive the result.</li>
+</ol>
+<p>Perceiving and acting happen through tools that your code provides. Reasoning happens in the model. Lecture 1.1 examines this loop in detail.</p>
+<hr>
+<h2>What Agent Engineering Covers</h2>
+<p>Agent engineering is the discipline of designing, building, and managing agent systems. It spans six areas.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>LLM internals</strong></td>
+<td>How LLMs work, in enough depth to predict their behavior and debug their failures</td>
+</tr>
+<tr>
+<td><strong>Context engineering</strong></td>
+<td>How to structure the information an agent, and so its model, receives</td>
+</tr>
+<tr>
+<td><strong>Tool design</strong></td>
+<td>How to give an agent the ability to take action in the world</td>
+</tr>
+<tr>
+<td><strong>Memory and context management</strong></td>
+<td>How to keep an agent effective over long interactions</td>
+</tr>
+<tr>
+<td><strong>Guardrails and safety</strong></td>
+<td>How to keep an agent safe, reliable, and under control</td>
+</tr>
+<tr>
+<td><strong>Human-agent collaboration</strong></td>
+<td>How people and agents work together</td>
+</tr>
+</tbody></table>
+<p>Context engineering is the largest of these topics. An LLM can respond only to what is in its context, so deciding what goes into that context, and what stays out, shapes everything an agent does. Memory and context management extend this idea to agents that stay active for a long time: across hours of work, across many sessions, and potentially across years of use with the same person.</p>
+<hr>
+<h2>What This Course Is Not</h2>
+<p>The course leaves out four things students often expect from it.</p>
+<p><strong>It is not a prompt engineering tutorial.</strong> Prompting is one part of agent engineering, and the course covers it, but it accounts for roughly a tenth of the material. You will become a better user of AI tools along the way, but the course is about building agents, not about phrasing requests to them.</p>
+<p><strong>It is not a course on using AI to write code.</strong> The course builds a coding agent because coding agents are familiar and easy to test. The techniques apply to agents in any domain. You may use whatever coding assistant you like for your own work in the course, as long as you learn the concepts.</p>
+<p><strong>It is not a framework walkthrough.</strong> The course does not spend its time on a framework such as LangChain or CrewAI. You build the core components yourself, then look at how existing tools and frameworks do the same job. The amount of code is often small; the goal is to understand how each part works from the ground up.</p>
+<p><strong>It is not a machine learning or AI theory course.</strong> You do not need backpropagation or the mathematics of transformers. The course explains how LLMs work, and how they are trained, from the point of view of someone writing code around a model: enough to predict what a model will do and to understand why.</p>
+<hr>
+<h2>What You Build</h2>
+<p>Over the course, you build a coding agent and extend it. The lectures build each component by hand in Python, starting from a coding agent of about 200 lines. The assignments and the final project work with the same components, in this order:</p>
+<ul>
+<li><strong>A working coding agent</strong> — the agent loop, file tools, and a tool registry</li>
+<li><strong>Safety in code</strong> — approved folders, and confirmation before risky actions</li>
+<li><strong>Context management</strong> — token-efficient tools and compaction</li>
+<li><strong>Retrieval</strong> — a web search tool that brings outside information into the context</li>
+<li><strong>Memory</strong> — information that lasts across sessions</li>
+<li><strong>Skills</strong> — instructions the agent loads only when it needs them</li>
+<li><strong>Your own agent</strong> — a final project you design: a system prompt, tools, skills, and compaction for a dataset or a game</li>
+</ul>
+<hr>
+<h2>What You Will Understand</h2>
+<p>Building these components gives you abilities that outlast any particular tool.</p>
+<ul>
+<li><strong>Evaluate</strong> new AI frameworks and tools. Because you have built the core parts yourself, you can see what a new product actually does and separate it from its marketing.</li>
+<li><strong>Debug</strong> agent behavior at the architectural level, by tracing a problem through the agent loop.</li>
+<li><strong>Design</strong> agents for domains that have no templates yet.</li>
+<li><strong>Use AI tools more effectively.</strong> Context engineering improves every interaction with an AI system, not only agent development.</li>
+</ul>
+<p>An agent is not a black box. It is a program that calls a model through an API, passes the model a context, and runs the tools the model asks for. Once you have written that program yourself, its behavior becomes something you can reason about.</p>
+<h3>Why this matters beyond building agents</h3>
+<p>The same principles that make you a good agent engineer make you a better user of AI tools such as Claude or ChatGPT, whatever your role.</p>
+<ul>
+<li>When you understand <strong>context engineering</strong>, you give AI tools better input and get better output.</li>
+<li>When you understand <strong>tool design</strong>, you can judge which tools an agent will use well, which it will use poorly, and which can do enough damage that you should avoid them.</li>
+<li>When you understand the <strong>autonomy spectrum</strong>, you know when to trust an agent&#39;s output, when to verify it, and how much you are willing to let an agent do on your behalf.</li>
+</ul>
+<hr>
+<h2>How the Course Is Organized</h2>
+<p>The course runs through five parts:</p>
+<ol>
+<li><strong>Foundations</strong> — what an agent is, how LLMs work and how they are trained, and tool calling</li>
+<li><strong>Working with LLMs</strong> — API calls, model choice, generation settings, and strategies for managing context</li>
+<li><strong>Prompting</strong> — prompting principles and system prompt design</li>
+<li><strong>Build</strong> — the agent loop, tools and safety, then context management in code</li>
+<li><strong>Extend</strong> — retrieval, memory, skills, guardrails, MCP, and multi-agent architectures</li>
+</ol>
+<p>The course has four assignments and a final project. Each pairs working code with a written report on what you measured. The course website lists policies, grading, and deadlines.</p>
+<hr>
+<h2>Prerequisites and Tools</h2>
+<p>The course assumes you can already program. It is neither an introductory programming course nor a no-code course.</p>
+<p><strong>What you need coming in:</strong></p>
+<ul>
+<li>Comfort reading and writing code. Python is preferred. If you program well in another language, you can pick up the Python the course uses.</li>
+<li>CS fundamentals: data structures and basic algorithms.</li>
+<li>No AI or machine learning background.</li>
+</ul>
+<p><strong>What the course uses:</strong></p>
+<ul>
+<li><strong>Python</strong>, the standard language for AI engineering.</li>
+<li><strong>The Anthropic API</strong> (Claude). It is clean and well documented. The patterns transfer to any LLM provider, so what you learn applies equally to other models. The course materials explain how to get your own API key. Expect to spend roughly $25–30 in API credits over the whole course.</li>
+<li><strong>Any code editor</strong>, such as VS Code. Nothing in the course depends on a specific editor.</li>
+</ul>
+<p>The difficulty of the code is in its architecture, not its syntax. If you can write functions, use dictionaries, and handle basic control flow, you know enough Python. The challenge is in how the pieces of an agent fit together.</p>
+<hr>
+<h2>Getting Started</h2>
+<p>If you are enrolled, continue to the first lecture, <em>What Is an Agent?</em>, which defines agents precisely and walks through the agent loop.</p>
+<p>If you are considering the course and need help registering, email Scott Frees at <a href="mailto:sfrees@ramapo.edu">sfrees@ramapo.edu</a>.</p>
+</div>
+</body>
+</html>

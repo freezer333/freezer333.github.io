@@ -13,6 +13,13 @@
 <p><strong>Module 3, Lecture 3.2 | Working with LLMs in Practice</strong></p>
 <p>This lecture unpacks the model parameter from your first API call. It covers the three-layer hierarchy of providers, brands, and models, the consistent three-tier pattern across providers (fast/cheap, balanced, frontier), and the four axes of model selection: capability, speed, cost, and context window. It explains frontier model infrastructure, per-token billing mechanics with ballpark cost estimates, and the hardware realities of running models locally. A live demo compares Haiku, Sonnet, and Opus on the same prompt to make the tradeoffs concrete.</p>
 <p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-03-02.zip" download>Code for this lecture (code-03-02.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
 <video class="lecture-video" controls preload="metadata">
   <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-03-02.mp4" type="video/mp4">
 </video>
@@ -20,6 +27,7 @@
 <h2>Additional Resources</h2>
 <ul>
 <li><a href="slides.html">Lecture slides</a></li>
+<li><a href="code-03-02.zip">Code for this lecture: every script, with setup instructions</a></li>
 <li><a href="https://docs.anthropic.com/en/docs/about-claude/models/overview">Claude Models Overview — Anthropic Docs</a> — The complete list of available Claude models, their API IDs, context window sizes, and capabilities. The authoritative reference for current model names and versions.</li>
 <li><a href="https://docs.anthropic.com/en/docs/about-claude/pricing">Anthropic Pricing</a> — Per-token costs for each Claude tier (Haiku, Sonnet, Opus) and context window sizes. The first place to look when estimating the cost of an agent task.</li>
 <li><a href="https://artificialanalysis.ai/leaderboards/models">Artificial Analysis LLM Leaderboard</a> — An independent leaderboard comparing 300+ models across quality, speed, price, and context window. Useful for understanding the tradeoff landscape across providers.</li>

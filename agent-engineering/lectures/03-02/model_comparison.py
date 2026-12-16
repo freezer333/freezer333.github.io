@@ -4,6 +4,17 @@ Agent Engineering
 
 Same prompt sent to different model tiers. Compare speed, output,
 and token usage across Haiku, Sonnet, and Opus.
+
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    pip install -r requirements.txt
+    python model_comparison.py
+
+API key: this script reads ANTHROPIC_API_KEY from your shell environment.
+Set it in the terminal before you run the script:
+    macOS / Linux:        export ANTHROPIC_API_KEY=sk-ant-your-key-here
+    Windows PowerShell:   $env:ANTHROPIC_API_KEY="sk-ant-your-key-here"
 """
 
 import time
@@ -13,7 +24,7 @@ client = anthropic.Anthropic()
 
 PROMPT = "Explain what a REST API is in 2-3 sentences."
 MODELS = [
-    ("claude-haiku-4-5-20251001", "Haiku (fast/cheap)"),
+    ("claude-haiku-5-5", "Haiku (fast/cheap)"),
     ("claude-sonnet-4-6", "Sonnet (balanced)"),
     ("claude-opus-4-6", "Opus (frontier)"),
 ]
@@ -33,7 +44,9 @@ for model_id, label in MODELS:
     elapsed = time.time() - start
 
     print(f"\n--- {label} ({model_id}) ---")
-    print(f"Response: {response.content[0].text}")
+    # Some models start a reply with a thinking block, so select text blocks by type.
+    text = "".join(b.text for b in response.content if b.type == "text")
+    print(f"Response: {text}")
     print(f"Time:     {elapsed:.2f}s")
     print(f"Tokens:   {response.usage.input_tokens} in, {response.usage.output_tokens} out")
 

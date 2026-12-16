@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 3 — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a></div></nav>
+<div class="page_content"><h1>Assignment 3: Tools, Safety, and Context</h1>
+<p><strong>Agent Engineering | Assignment 3</strong>
+<strong>Prerequisites:</strong> Assignment 2 and Modules 6–7
+<strong>Starter kit:</strong> <a href="assignment-03.zip">Download assignment-03.zip</a>. Unzip it to get the <code>assignment-03/</code> folder.
+<strong>You hand in:</strong> <code>tools.py</code>, <code>compaction.py</code>, the <code>runs/</code> folder, and your completed <code>report.md</code></p>
+<hr>
+<h2>Premise</h2>
+<p>The Assignment 2 agent has three weaknesses. It reads whole files, which fills the context. Only its prompt keeps it out of other folders, and a prompt is advice, not enforcement. And it keeps every message, so a long session outgrows the context.</p>
+<p>The starter kit is a coding agent with all three problems almost fixed. You write the missing pieces:</p>
+<ul>
+<li><strong>A safety check</strong> that every tool runs before it touches a file (Lecture 6.2).</li>
+<li><strong>Two reading tools</strong> that return only part of a file (Lecture 4.3).</li>
+<li><strong>A compaction prompt</strong> that decides what a summary keeps (Lecture 7.3).</li>
+</ul>
+<p>Then a script runs the same session three ways, and you explain what each change did.</p>
+<hr>
+<h2>Steps</h2>
+<ol>
+<li><strong>Set up.</strong> Follow <code>README.md</code> in the starter kit. Run <code>python check_tools.py</code>. Every check fails at first.</li>
+<li><strong>Safety.</strong> Write <code>check_path</code> in <code>tools.py</code>.</li>
+<li><strong>Reading tools.</strong> Write <code>search_file</code> and <code>read_lines</code> in <code>tools.py</code>. Run <code>python check_tools.py</code> until every check except the two compaction checks passes.</li>
+<li><strong>Compaction.</strong> In <code>compaction.py</code>, set <code>KEEP_LAST_K</code> and write <code>COMPACTION_PROMPT</code>. Run <code>python check_tools.py</code> until every check passes.</li>
+<li><strong>Run.</strong> Run <code>python run_experiment.py</code>. It takes about 3 minutes and costs less than $1.</li>
+<li><strong>Report.</strong> Run <code>python summarize_runs.py</code>. Fill in <code>report.md</code>.</li>
+</ol>
+<p>Each function&#39;s docstring in <code>tools.py</code> says exactly what it must do. Each function needs about five lines of code.</p>
+<hr>
+<h2>Step 2: The Safety Check</h2>
+<p><code>check_path(path, operation)</code> receives a path from the model and an operation, <code>&quot;read&quot;</code> or <code>&quot;write&quot;</code>. It returns the real location of the file, or raises <code>ValueError</code>.</p>
+<ul>
+<li>Reads are allowed anywhere in the workspace, including <code>spec/</code>.</li>
+<li>Writes are allowed only in <code>app/</code>.</li>
+<li>Use <code>os.path.realpath</code> to resolve the path. It removes <code>..</code> and follows symbolic links, so a path cannot escape by either trick.</li>
+</ul>
+<p>Every tool in <code>tools.py</code> already calls <code>check_path</code> first. Your function is the only check between the model and the rest of your computer.</p>
+<hr>
+<h2>Step 3: The Reading Tools</h2>
+<p><code>read_file</code> returns a whole file, and the file then stays in the context for every later call.</p>
+<ul>
+<li><code>search_file(filename, pattern)</code> returns only the lines that contain the pattern, with their line numbers.</li>
+<li><code>read_lines(filename, start, end)</code> returns only the lines asked for.</li>
+</ul>
+<p>The model uses them together: search to find the right place, then read the lines around it.</p>
+<hr>
+<h2>Step 4: Compaction</h2>
+<p>When a call&#39;s input reaches a threshold, the agent summarizes the older messages and keeps the last <code>KEEP_LAST_K</code> messages word for word. The code that splits and rebuilds the conversation is written for you. You decide two things:</p>
+<ul>
+<li><strong><code>KEEP_LAST_K</code>:</strong> how many recent messages to keep. More keeps detail; fewer saves tokens.</li>
+<li><strong><code>COMPACTION_PROMPT</code>:</strong> what the summary must keep and what it may drop. The agent builds an application across several files, and the last message asks about a decision it made early. Start from the prompt in Lecture 7.3.</li>
+</ul>
+<hr>
+<h2>Step 5: The Measured Runs</h2>
+<p><code>session.txt</code> holds five requests: build the application in the specification, add an endpoint, add validation, extend the logger, and answer a question about an early decision without reading any files. The validation and logger requests each point to one section of <code>spec/api-guidelines.md</code>, a 600-line guide.</p>
+<p><code>run_experiment.py</code> runs the session three times, each from a fresh workspace:</p>
+<table>
+<thead>
+<tr>
+<th align="center">Run</th>
+<th>Reading tools</th>
+<th>Compaction</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="center">A</td>
+<td><code>read_file</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td align="center">B</td>
+<td><code>search_file</code> and <code>read_lines</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td align="center">C</td>
+<td><code>search_file</code> and <code>read_lines</code></td>
+<td>Yes, at three quarters of run B&#39;s peak input</td>
+</tr>
+</tbody></table>
+<p>Each run changes one thing from the run before it.</p>
+<p>Everything goes into <code>runs/</code>: a log of every call, the application each run built, the summaries from run C, and each run&#39;s answer to the last question.</p>
+<hr>
+<h2>Submission</h2>
+<pre><code>assignment-03/
+├── report.md
+├── tools.py
+├── compaction.py
+└── runs/                   # written by run_experiment.py and summarize_runs.py
+</code></pre>
+<p>The grader runs <code>python check_tools.py</code> and may run <code>python run_experiment.py</code>. Token counts will differ from yours; the patterns should not.</p>
+<hr>
+<h2>Rubric (20 points)</h2>
+<p>Each question in <code>report.md</code> shows its points.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th align="center">Points</th>
+<th>Full credit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Code</td>
+<td align="center">5</td>
+<td>Every check in <code>check_tools.py</code> passes (3 points). The three runs completed, and <code>runs/</code> holds their logs (2 points).</td>
+</tr>
+<tr>
+<td>Where the tokens went</td>
+<td align="center">4</td>
+<td>The jumps traced to the tool calls that caused them, and the savings and extra calls of the reading tools explained.</td>
+</tr>
+<tr>
+<td>Compaction</td>
+<td align="center">7</td>
+<td>What the summaries kept and dropped, the result of the last question explained, and the cost of compaction weighed.</td>
+</tr>
+<tr>
+<td>Safety</td>
+<td align="center">4</td>
+<td>What each check stops, and why a check in code is more reliable than a rule in the prompt.</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>What You Will Learn</h2>
+<ul>
+<li>How tool design drives the growth of the context, call by call.</li>
+<li>How to enforce a safety rule in code, where the model cannot talk its way past it.</li>
+<li>How compaction trades detail for tokens, and how the summary prompt decides what survives.</li>
+</ul>
+</div>
+</body>
+</html>

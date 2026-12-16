@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" font-family="Inter, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f3b6e"/></marker>
+<marker id="aht" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7f95"/></marker>
+</defs>
+<rect width="1600" height="800" fill="#ffffff"/>
+
+<rect x="30" y="30" width="920" height="740" rx="18" fill="#f5f8fc" stroke="#cbd5e1" stroke-width="2"/>
+<text x="55" y="72" text-anchor="start" font-size="26" font-weight="700" fill="#0f3b6e">Your computer</text>
+<rect x="990" y="30" width="580" height="740" rx="18" fill="#f5f8fc" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="10 8"/>
+<text x="1015" y="72" text-anchor="start" font-size="26" font-weight="700" fill="#0f3b6e">Elsewhere on the internet</text>
+<rect x="70" y="100" width="420" height="640" rx="12" fill="#dbe7f3" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="280" y="145" text-anchor="middle" font-size="30" font-weight="700" fill="#0f3b6e">Host</text>
+<text x="280" y="178" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">the AI application:</text>
+<text x="280" y="204" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">Claude Code, VS Code, your agent</text>
+<rect x="120" y="250" width="320" height="110" rx="12" fill="#1f7f95" stroke="#0f3b6e" stroke-width="3"/>
+<text x="280" y="298" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Client 1</text>
+<text x="280" y="332" text-anchor="middle" font-size="20" font-weight="400" fill="#fff">one per server</text>
+<rect x="120" y="420" width="320" height="110" rx="12" fill="#1f7f95" stroke="#0f3b6e" stroke-width="3"/>
+<text x="280" y="468" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Client 2</text>
+<text x="280" y="502" text-anchor="middle" font-size="20" font-weight="400" fill="#fff">one per server</text>
+<rect x="120" y="590" width="320" height="110" rx="12" fill="#1f7f95" stroke="#0f3b6e" stroke-width="3"/>
+<text x="280" y="638" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Client 3</text>
+<text x="280" y="672" text-anchor="middle" font-size="20" font-weight="400" fill="#fff">one per server</text>
+<rect x="640" y="245" width="280" height="120" rx="12" fill="#ffffff" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="780" y="290" text-anchor="middle" font-size="26" font-weight="700" fill="#0f3b6e">Local server</text>
+<text x="780" y="322" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">started by the host</text>
+<text x="780" y="348" text-anchor="middle" font-size="18" font-weight="400" fill="#334155">e.g. a filesystem server</text>
+<line x1="444" y1="305" x2="636" y2="305" stroke="#0f3b6e" stroke-width="4" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="540" y="290" text-anchor="middle" font-size="22" font-weight="700" fill="#0f3b6e" font-family="JetBrains Mono, monospace">stdio</text>
+<rect x="1080" y="415" width="420" height="120" rx="12" fill="#ffffff" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="1290" y="460" text-anchor="middle" font-size="24" font-weight="700" fill="#0f3b6e">Task tracker MCP server</text>
+<text x="1290" y="495" text-anchor="middle" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">tasks.example.com/mcp</text>
+<rect x="1080" y="585" width="420" height="120" rx="12" fill="#ffffff" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="1290" y="630" text-anchor="middle" font-size="24" font-weight="700" fill="#0f3b6e">Issue tracker MCP server</text>
+<text x="1290" y="665" text-anchor="middle" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">issues.example.com/mcp</text>
+<line x1="444" y1="475" x2="1076" y2="475" stroke="#1f7f95" stroke-width="4" marker-start="url(#aht)" marker-end="url(#aht)"/>
+<line x1="444" y1="645" x2="1076" y2="645" stroke="#1f7f95" stroke-width="4" marker-start="url(#aht)" marker-end="url(#aht)"/>
+<text x="760" y="452" text-anchor="middle" font-size="22" font-weight="700" fill="#1f7f95" font-family="JetBrains Mono, monospace">HTTP + OAuth</text>
+<text x="760" y="628" text-anchor="middle" font-size="22" font-weight="700" fill="#1f7f95" font-family="JetBrains Mono, monospace">HTTP + OAuth</text>
+<text x="1290" y="150" text-anchor="middle" font-size="22" font-weight="700" fill="#0f3b6e">Each server offers</text>
+<text x="1290" y="185" text-anchor="middle" font-size="22" font-weight="400" fill="#334155">tools, resources, prompts</text>
+<text x="1290" y="230" text-anchor="middle" font-size="22" font-weight="700" fill="#0f3b6e">Messages: JSON-RPC 2.0</text>
+<text x="1290" y="265" text-anchor="middle" font-size="22" font-weight="400" fill="#334155">on every connection</text>
+</svg>

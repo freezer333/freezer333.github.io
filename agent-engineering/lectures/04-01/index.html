@@ -13,6 +13,13 @@
 <p><strong>Module 4, Lecture 4.1 | Section 2: Working with LLMs in Practice</strong></p>
 <p>Context windows have limits — but quality degrades before you hit them. This lecture makes context growth visible: how to count tokens per API call, where tokens actually accumulate during an agent task (spoiler: tool results dominate), and how to set a budget threshold that lets you act before the window fills. You&#39;ll also see empirically, through a live code demo, how a simple five-turn conversation can accumulate thousands of input tokens in minutes.</p>
 <p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-04-01.zip" download>Code for this lecture (code-04-01.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
 <video class="lecture-video" controls preload="metadata">
   <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-04-01.mp4" type="video/mp4">
 </video>
@@ -20,6 +27,7 @@
 <h2>Additional Resources</h2>
 <ul>
 <li><a href="slides.html">Lecture slides</a></li>
+<li><a href="code-04-01.zip">Code for this lecture: every script, with setup instructions</a></li>
 <li><a href="https://docs.anthropic.com/en/api/messages">Messages — Claude API Reference</a> — Official documentation for the <code>usage</code> object returned on every API response, with <code>input_tokens</code> and <code>output_tokens</code> fields.</li>
 <li><a href="https://docs.anthropic.com/en/docs/build-with-claude/token-counting">Token Counting — Claude API Docs</a> — Anthropic&#39;s guide to estimating token counts before sending a request, using the count_tokens API.</li>
 <li><a href="https://arxiv.org/abs/2307.03172">Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023)</a> — The foundational paper establishing that LLM performance degrades for content positioned in the middle of long contexts, with highest accuracy when relevant information appears at the beginning or end.</li>

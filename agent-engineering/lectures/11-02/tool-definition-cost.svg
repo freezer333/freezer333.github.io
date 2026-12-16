@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="920" viewBox="0 0 1300 920" font-family="Inter, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f3b6e"/></marker>
+<marker id="aht" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7f95"/></marker>
+</defs>
+<rect width="1300" height="920" fill="#ffffff"/>
+
+<text x="40" y="56" text-anchor="start" font-size="32" font-weight="700" fill="#0f3b6e">Tokens of tool definitions sent with every API call</text>
+<line x1="300.0" y1="105" x2="300.0" y2="760" stroke="#e2e8f0" stroke-width="2"/>
+<text x="300.0" y="800" text-anchor="middle" font-size="28" font-weight="400" fill="#334155">0</text>
+<line x1="573.3" y1="105" x2="573.3" y2="760" stroke="#e2e8f0" stroke-width="2"/>
+<text x="573.3" y="800" text-anchor="middle" font-size="28" font-weight="400" fill="#334155">10,000</text>
+<line x1="846.7" y1="105" x2="846.7" y2="760" stroke="#e2e8f0" stroke-width="2"/>
+<text x="846.7" y="800" text-anchor="middle" font-size="28" font-weight="400" fill="#334155">20,000</text>
+<line x1="1120.0" y1="105" x2="1120.0" y2="760" stroke="#e2e8f0" stroke-width="2"/>
+<text x="1120.0" y="800" text-anchor="middle" font-size="28" font-weight="400" fill="#334155">30,000</text>
+<rect x="300" y="120" width="710.7" height="80" rx="6" fill="#0f3b6e"/>
+<text x="280" y="158" text-anchor="end" font-size="30" font-weight="700" fill="#0f3b6e">GitHub</text>
+<text x="280" y="190" text-anchor="end" font-size="24" font-weight="400" fill="#334155">35 tools</text>
+<text x="1026.7" y="171" text-anchor="start" font-size="30" font-weight="700" fill="#334155">~26,000</text>
+<rect x="300" y="230" width="574.0" height="80" rx="6" fill="#0f3b6e"/>
+<text x="280" y="268" text-anchor="end" font-size="30" font-weight="700" fill="#0f3b6e">Slack</text>
+<text x="280" y="300" text-anchor="end" font-size="24" font-weight="400" fill="#334155">11 tools</text>
+<text x="890.0" y="281" text-anchor="start" font-size="30" font-weight="700" fill="#334155">~21,000</text>
+<rect x="300" y="340" width="82.0" height="80" rx="6" fill="#0f3b6e"/>
+<text x="280" y="378" text-anchor="end" font-size="30" font-weight="700" fill="#0f3b6e">Sentry</text>
+<text x="280" y="410" text-anchor="end" font-size="24" font-weight="400" fill="#334155">5 tools</text>
+<text x="398.0" y="391" text-anchor="start" font-size="30" font-weight="700" fill="#334155">~3,000</text>
+<rect x="300" y="450" width="82.0" height="80" rx="6" fill="#0f3b6e"/>
+<text x="280" y="488" text-anchor="end" font-size="30" font-weight="700" fill="#0f3b6e">Grafana</text>
+<text x="280" y="520" text-anchor="end" font-size="24" font-weight="400" fill="#334155">5 tools</text>
+<text x="398.0" y="501" text-anchor="start" font-size="30" font-weight="700" fill="#334155">~3,000</text>
+<rect x="300" y="560" width="54.7" height="80" rx="6" fill="#0f3b6e"/>
+<text x="280" y="598" text-anchor="end" font-size="30" font-weight="700" fill="#0f3b6e">Splunk</text>
+<text x="280" y="630" text-anchor="end" font-size="24" font-weight="400" fill="#334155">2 tools</text>
+<text x="370.7" y="611" text-anchor="start" font-size="30" font-weight="700" fill="#334155">~2,000</text>
+<rect x="300" y="670" width="7.5" height="80" rx="6" fill="#1f7f95"/>
+<text x="280" y="708" text-anchor="end" font-size="30" font-weight="700" fill="#1f7f95">Demo tracker</text>
+<text x="280" y="740" text-anchor="end" font-size="24" font-weight="400" fill="#334155">3 tools</text>
+<text x="323.5" y="721" text-anchor="start" font-size="30" font-weight="700" fill="#334155">276</text>
+<line x1="300" y1="105" x2="300" y2="760" stroke="#334155" stroke-width="2.5"/>
+<text x="40" y="858" text-anchor="start" font-size="26" font-weight="400" fill="#334155">Five servers: 58 tools, ~55,000 tokens. Source: Anthropic.</text>
+<text x="40" y="896" text-anchor="start" font-size="26" font-weight="400" fill="#334155">Demo tracker: measured with the token counting API.</text>
+</svg>

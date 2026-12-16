@@ -10,6 +10,14 @@
 <body>
     <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a><span class="sep">/</span><a href="./">Lecture 3.2</a></div></nav>
 <div class="page_content"><h1>The Model Landscape</h1>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-03-02.zip" download>Code for this lecture (code-03-02.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
+
 <p>In Lecture 3.1, you made your first API call and passed a <code>model</code> parameter — something like <code>claude-sonnet-4-6</code>. This lecture explains what that string actually means, where it comes from, how to choose between models, and what the cost and performance tradeoffs look like in practice.</p>
 <h2>Providers, Brands, and Models</h2>
 <p>There are three layers to specifying which model you use, and conflating them is a common source of confusion.</p>
@@ -144,7 +152,7 @@
 <p>The code listing <code>model_comparison.py</code> demonstrates the tradeoffs concretely. It sends the same prompt to Haiku, Sonnet, and Opus and prints the response, timing, and token usage for each:</p>
 <pre><code class="language-python">PROMPT = &quot;Explain what a REST API is in 2-3 sentences.&quot;
 MODELS = [
-    (&quot;claude-haiku-4-5-20251001&quot;, &quot;Haiku (fast/cheap)&quot;),
+    (&quot;claude-haiku-5-5&quot;, &quot;Haiku (fast/cheap)&quot;),
     (&quot;claude-sonnet-4-6&quot;, &quot;Sonnet (balanced)&quot;),
     (&quot;claude-opus-4-6&quot;, &quot;Opus (frontier)&quot;),
 ]
@@ -157,7 +165,8 @@ for model_id, label in MODELS:
     )
     elapsed = time.time() - start
     print(f&quot;{label}: {elapsed:.2f}s&quot;)
-    print(f&quot;  {response.content[0].text}&quot;)
+    text = &quot;&quot;.join(b.text for b in response.content if b.type == &quot;text&quot;)
+    print(f&quot;  {text}&quot;)
 </code></pre>
 <p>For a simple prompt like &quot;explain what a REST API is,&quot; all three tiers produce reasonable answers. Haiku is significantly faster — often completing in a fraction of the time Sonnet takes. The quality difference on simple tasks is minimal.</p>
 <p>The gap widens with harder prompts. Change the task to &quot;explain REST APIs in two to three paragraphs, targeting a novice programmer who has done some JavaScript&quot; and the differences become visible. Sonnet and Opus produce responses that are more sensitive to the target audience, use more appropriate framing, and provide more nuanced explanations. Haiku still produces a correct answer, but with less adaptation to the subtleties of the prompt.</p>

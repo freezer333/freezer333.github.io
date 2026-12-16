@@ -13,6 +13,13 @@
 <p><strong>Module 5, Lecture 5.3 | Section 3: Prompt and Context Engineering</strong></p>
 <p>This lecture puts everything together: system prompt, tool schemas, and working agent code. Starting from the three starter tools (list_files, read_file, edit_file), it builds the complete system prompt section by section — identity, tool descriptions, behavioral guidelines, constraints, and a few-shot example. It then introduces two Python programs: <code>code-agent-v0.py</code>, a diagnostic that reveals the raw API response structure before adding loop complexity, and <code>code-agent-v1.py</code>, the first fully working agent. The central lesson is the nested loop architecture — an outer loop that manages the conversation and an inner loop driven by <code>stop_reason</code> that handles tool execution — and how the messages array grows through each iteration to form the model&#39;s complete working memory.</p>
 <p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-05-03.zip" download>Code for this lecture (code-05-03.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
 <video class="lecture-video" controls preload="metadata">
   <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-05-03.mp4" type="video/mp4">
 </video>
@@ -20,6 +27,7 @@
 <h2>Additional Resources</h2>
 <ul>
 <li><a href="slides.html">Lecture slides</a></li>
+<li><a href="code-05-03.zip">Code for this lecture: every script, with setup instructions</a></li>
 <li><a href="./code-agent-v0.py">code-agent-v0.py</a> — Diagnostic script: single API call showing raw <code>stop_reason</code> and <code>tool_use</code> response structure, with stub tools.</li>
 <li><a href="./code-agent-v1.py">code-agent-v1.py</a> — Working coding agent: outer/inner loop, real filesystem tools, full conversation history.</li>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/build-a-tool-using-agent">Build a tool-using agent (Anthropic Docs)</a> — Step-by-step tutorial building the full two-loop agent in annotated Python, directly mirroring the pattern introduced in this lecture.</li>

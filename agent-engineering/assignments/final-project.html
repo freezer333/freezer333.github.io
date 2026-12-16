@@ -1,0 +1,207 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Final Project — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a></div></nav>
+<div class="page_content"><h1>Final Project: Your Own Agent</h1>
+<p><strong>Agent Engineering | Final Project</strong>
+<strong>Prerequisites:</strong> all modules of the course.
+<strong>Starter kit:</strong> <a href="final-project.zip">Download final-project.zip</a>. Unzip it to get the <code>final-project/</code> folder: a code template, <code>proposal.md</code>, and <code>report.md</code>.
+<strong>You hand in:</strong> your agent&#39;s code, its skills, and a one-page <code>report.md</code>
+<strong>Due:</strong> at the end of the course. Your proposal must be approved by the instructor at least 10 days before the due date.</p>
+<hr>
+<h2>Premise</h2>
+<p>You design and build your own agent. You choose what it does, and you write its system prompt, its tools, and its skills. You also add compaction, so the agent keeps working inside a context of 20,000 tokens.</p>
+<p>The subject is yours to choose. The only gate is the proposal: the instructor must approve it before you build. Start thinking about your idea now, and ask the instructor early if you are unsure whether it fits. A question now costs less than a rejected proposal later.</p>
+<p>Keep it small. One subject, one or two tools, and two skills are enough. A small agent that works earns more than a large one that does not.</p>
+<hr>
+<h2>Steps</h2>
+<ol>
+<li><strong>Choose an idea.</strong> Come up with your own. The examples below show the size and shape of a good project.</li>
+<li><strong>Ask.</strong> If you are unsure about an idea, ask the instructor before you write the proposal.</li>
+<li><strong>Write a proposal.</strong> Fill in <code>proposal.md</code> from the starter kit. Submit it on Canvas.</li>
+<li><strong>Get it approved.</strong> The instructor must approve your proposal at least 10 days before the due date. Start building once it is approved.</li>
+<li><strong>Build the agent.</strong> Meet every requirement below.</li>
+<li><strong>Write the report.</strong> Fill in <code>report.md</code>: one page on the agent&#39;s purpose, how to run it, and its known flaws.</li>
+<li><strong>Submit</strong> the folder described under Submission.</li>
+</ol>
+<hr>
+<h2>Choosing an Idea</h2>
+<p>A good idea has one property: the agent needs a tool to do its job. The tool reaches something the model cannot do or know by itself, such as data, the state of a game, a calculation, or another program. Any subject with that property can work. Choose something you know or care about; you will judge the agent&#39;s answers better.</p>
+<p>The two examples below are examples only. You are not limited to datasets and games, and an idea of your own is better than a copy of either one.</p>
+<p><strong>Example: an agent that answers questions about a dataset.</strong> A baseball history agent built on the <a href="https://sabr.org/lahman-database/">Lahman Baseball Database</a>, free CSV files with every major league season since 1871.</p>
+<ul>
+<li>Tools: <code>player_stats(name, year)</code> and <code>season_leaders(year, stat, top)</code>, which query the CSV files with Python.</li>
+<li>Skills: <code>compare-players</code>, for comparing players from different eras, and <code>explain-stat</code>, for explaining a statistic and how it is computed.</li>
+<li>A request: &quot;Who led the American League in home runs in 1961, and how close was second place?&quot;</li>
+</ul>
+<p><strong>Example: an agent that plays a game with the user.</strong> Connect Four, with the rules enforced by your code.</p>
+<ul>
+<li>Tools: <code>get_board()</code> and <code>make_move(column)</code>. Your game code checks every move, so the model cannot cheat or break the rules.</li>
+<li>Skills: <code>strategy</code>, for choosing good moves, and <code>explain-rules</code>, for teaching a new player.</li>
+</ul>
+<p>Other directions, to show the range:</p>
+<ul>
+<li>An agent that plans something under rules your code checks: a course schedule, a budget, a workout plan.</li>
+<li>An agent that works with a collection of your own files: recipes, notes, a music library.</li>
+<li>An agent that drives another program or a public API: a weather service, a unit converter, a command-line tool.</li>
+<li>An agent that runs a simulation or a puzzle and explains the result.</li>
+</ul>
+<p>If your idea is not on this list, that is fine. Describe it in your proposal, or ask first.</p>
+<hr>
+<h2>Requirements</h2>
+<h3>1. A system prompt</h3>
+<p>Write your own system prompt. Give the agent a clear role, its rules, and the format of its replies. The module on agent prompting covers the structure.</p>
+<h3>2. Tools</h3>
+<p>Your agent needs at least one tool that it must use to do its tasks. The tool calls a specialized system: it queries your data, runs your game&#39;s rules, or calls another program, library, or service. The model cannot do that work by itself.</p>
+<p>Keep each tool&#39;s result short. Return the rows or the state the model needs, never a whole file. The lecture on token-efficient tool design covers how.</p>
+<h3>3. Skills</h3>
+<p>Write at least two skills, each in its own <code>skills/&lt;name&gt;/SKILL.md</code>. Each skill has a clear use case, and its description says when to use it. Load skills with progressive disclosure, as in the skills module: the model sees each skill&#39;s name and description, and loads the full skill when a request needs it.</p>
+<p>Every skill must be used. In your testing, the model should load each skill when a request needs it and follow its instructions.</p>
+<h3>4. Context management</h3>
+<p>Your agent works inside a context of 20,000 tokens. When the input to a call reaches the limit, the agent compacts the conversation: it summarizes the older messages and keeps the recent ones, as in the lecture on implementing compaction. The agent must keep working correctly after compaction.</p>
+<ul>
+<li><strong>Read the limit from <code>.env</code>.</strong> Your code reads a setting named <code>CONTEXT_LIMIT</code> from the <code>.env</code> file, next to the API key. Do not write the number into your code. The grader runs your agent with <code>CONTEXT_LIMIT=20000</code>.</li>
+<li><strong>Use the input token count that every API response reports.</strong> Do not estimate it from the length of the text.</li>
+</ul>
+<p>A context of 20,000 tokens is small. The system prompt, the tool definitions, one loaded skill, and a few tool results fill much of it. That is the point of the project: the limit makes you keep tool results short, keep skills focused, and write a compaction prompt that keeps what matters.</p>
+<p>Work in two stages. While you build, raise <code>CONTEXT_LIMIT</code> so compaction stays out of your way. Once the tools and skills work, lower it step by step and watch what breaks. Then fix what breaks until the agent works at 20,000. You may go lower to see how far your design holds; say what you found in your report.</p>
+<h3>5. Screen output</h3>
+<p>While the agent works, it prints what it is doing. After each turn, the screen shows:</p>
+<ul>
+<li>every tool it called, with the inputs</li>
+<li>every skill it loaded</li>
+<li>the size of the context</li>
+<li>each compaction, with the size before and after</li>
+</ul>
+<p>For example:</p>
+<pre><code>You: Who led the American League in home runs in 1961?
+  [tool]    season_leaders(year=1961, stat=&quot;HR&quot;, top=3)
+  [context] 12,412 of 20,000 tokens
+Agent: Roger Maris, with 61. Mickey Mantle was second, with 54.
+
+You: How does Maris&#39;s season compare with Hank Aaron&#39;s best?
+  [skill]   loaded compare-players
+  [tool]    player_stats(name=&quot;Hank Aaron&quot;, year=1971)
+  [context] 20,214 of 20,000 tokens. Compacting.
+  [compact] 20,214 tokens to 3,890 tokens; kept the last 4 messages
+Agent: Aaron&#39;s best home run season was 1971, with 47...
+</code></pre>
+<h3>6. The report</h3>
+<p>Fill in <code>report.md</code>, one page, with three sections:</p>
+<ul>
+<li><strong>Purpose:</strong> what the agent does and who would use it.</li>
+<li><strong>Running the agent:</strong> everything the grader needs: the Python version, the packages, where the data comes from, the settings for <code>.env</code>, the command that starts the agent, and three requests to try.</li>
+<li><strong>Known flaws:</strong> what the agent gets wrong or cannot do, and why.</li>
+</ul>
+<hr>
+<h2>Starting Code</h2>
+<p>The starter kit holds a template: the outline of an agent, with the parts you write marked <code>TODO</code>.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>agent.py</code></td>
+<td>Settings loaded from <code>.env</code> (the API key, the model, and <code>CONTEXT_LIMIT</code>), the outer loop, the inner loop, and the <code>[tool]</code> and <code>[context]</code> output. Mostly written.</td>
+</tr>
+<tr>
+<td><code>tools.py</code></td>
+<td>An empty tool table and the dispatcher, with one example in comments.</td>
+</tr>
+<tr>
+<td><code>skills.py</code></td>
+<td>The skills system as empty functions: discovery, the skills block of the prompt, and <code>load_skill</code>.</td>
+</tr>
+<tr>
+<td><code>compaction.py</code></td>
+<td>An empty <code>compact_messages</code> function and a place for your compaction prompt.</td>
+</tr>
+<tr>
+<td><code>system_prompt.md</code></td>
+<td>A place for your system prompt.</td>
+</tr>
+<tr>
+<td><code>env-example.txt</code></td>
+<td>The settings to copy into your own <code>.env</code> file.</td>
+</tr>
+</tbody></table>
+<p>The template runs as a plain chatbot before you write anything. Add one part at a time, and test after each one. <code>README.md</code> in the kit suggests an order.</p>
+<p>You do not have to use the template. You may start from any code developed in the course&#39;s modules: the agent loop, the compaction code, or the skills system. Whatever you start from, your agent must read <code>CONTEXT_LIMIT</code> from <code>.env</code>.</p>
+<p>Use a current Claude model. The smallest one, Claude Haiku 5.5 (<code>claude-haiku-5-5</code>), is the cheapest and is enough for most projects.</p>
+<hr>
+<h2>Submission</h2>
+<pre><code>final-project/
+├── report.md            one page: purpose, running the agent, known flaws
+├── requirements.txt
+├── env-example.txt      the settings your agent reads, with no real key
+├── system_prompt.md
+├── agent.py             or the file that starts your agent; name it in report.md
+├── skills/
+│   ├── &lt;first-skill&gt;/SKILL.md
+│   └── &lt;second-skill&gt;/SKILL.md
+└── your tools, your data, and any other code
+</code></pre>
+<p>Do not include your <code>.env</code> file or your virtual environment. The grader runs your agent with their own API key and <code>CONTEXT_LIMIT=20000</code>. If your data is larger than 50 MB, leave it out, and say in <code>report.md</code> where to download it and where to put it.</p>
+<hr>
+<h2>Rubric (40 points)</h2>
+<p>Your proposal must be approved before you submit the project.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th align="center">Points</th>
+<th>Full credit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The agent</td>
+<td align="center">8</td>
+<td>It runs by following <code>report.md</code>, has its own system prompt, and does the tasks in your approved proposal.</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td align="center">6</td>
+<td>At least one tool that the agent needs for its tasks, and that calls a specialized system: your data, your game, or another program. Tool results are short.</td>
+</tr>
+<tr>
+<td>Skills</td>
+<td align="center">8</td>
+<td>At least two skills, each with a clear use case. The model loads each skill when a request needs it and follows it.</td>
+</tr>
+<tr>
+<td>Context management</td>
+<td align="center">8</td>
+<td>The limit comes from <code>CONTEXT_LIMIT</code> in <code>.env</code>. The agent compacts the conversation when it reaches 20,000 tokens, and keeps working correctly afterward.</td>
+</tr>
+<tr>
+<td>Screen output</td>
+<td align="center">6</td>
+<td>Each turn shows the tools called, the skills loaded, the context size, and each compaction.</td>
+</tr>
+<tr>
+<td>Report</td>
+<td align="center">4</td>
+<td>One page with the agent&#39;s purpose, everything needed to run it, and its known flaws.</td>
+</tr>
+</tbody></table>
+<p>The most common way to lose points is a skill the model never loads. Test each skill with a request that needs it, and check that the screen shows it loading. If it does not load, rewrite its description.</p>
+<hr>
+<h2>What You Will Learn</h2>
+<ul>
+<li>How to design an agent for one job: its prompt, its tools, and its skills.</li>
+<li>How to keep tool results and the conversation small enough to stay under a token limit.</li>
+<li>How to show what an agent is doing, so a person can follow it.</li>
+</ul>
+</div>
+</body>
+</html>

@@ -13,6 +13,13 @@
 <p><strong>Module 6, Lecture 6.1 | Building the Coding Agent</strong></p>
 <p>This lecture takes a deep dive into the two-loop architecture that powers every tool-calling agent. Building on the coding agent introduced in Lecture 5.3, it examines why two loops are necessary, how <code>stop_reason</code> drives the inner loop as the sole branching condition, and how the messages array grows through single-tool and multi-tool exchanges. Students live-code the agent loop from scratch using stub tools, tracing the messages array at each step to see exactly what the model sees — and why tool results enter the conversation as <code>role: &quot;user&quot;</code>.</p>
 <p><a href="narrative.html">Read the full lecture narrative</a></p>
+<div class="downloads-box">
+  <p class="downloads-title">Download the code for this lecture</p>
+  <ul>
+    <li><a class="download-link" href="code-06-01.zip" download>Code for this lecture (code-06-01.zip)</a><span class="download-detail">every script, with setup instructions</span></li>
+  </ul>
+  <p class="downloads-note">Unzip the code and open README.md first. It gives the setup steps and the commands to run.</p>
+</div>
 <video class="lecture-video" controls preload="metadata">
   <source src="https://sfrees-lectures.s3.us-east-2.amazonaws.com/agent-engineering/video-06-01.mp4" type="video/mp4">
 </video>
@@ -20,6 +27,7 @@
 <h2>Additional Resources</h2>
 <ul>
 <li><a href="slides.html">Lecture slides</a></li>
+<li><a href="code-06-01.zip">Code for this lecture: every script, with setup instructions</a></li>
 <li><a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models</a> — The foundational paper (Google Research, ICLR 2023) introducing the ReAct pattern of interleaving reasoning and tool actions. The conceptual basis for the inner loop&#39;s reasoning-acting cycle.</li>
 <li><a href="https://www.anthropic.com/research/building-effective-agents">Building Effective Agents</a> — Anthropic&#39;s canonical guidance on agent architecture. Covers the simple while-loop pattern, stop conditions, and tool design principles demonstrated in this lecture.</li>
 <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective Context Engineering for AI Agents</a> — Anthropic Engineering&#39;s treatment of how the messages array grows over a session and how tool results enter as <code>role: &quot;user&quot;</code>. Bridges directly to the context growth problem introduced at the end of this lecture.</li>

@@ -1,0 +1,446 @@
+<!doctype html>
+<html>
+    <head>
+        <title>MCP: The Tool Standard and How It Compares — Agent Engineering</title>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="../../styles/slides.css" />
+        <style>
+            .compact-table td, .compact-table th { padding: 8px 12px; }
+            .compact-table td { font-size: 0.85em; }
+            .tight-list ul { line-height: 1.45; }
+            .tight-list li { margin-bottom: 0.35em; }
+            .chart-left { float: left; width: 58%; }
+            .chart-right { float: right; width: 38%; }
+            .mcp-out { background: #f7f7f7; padding: 0.5em; font-size: 0.75em; white-space: pre; overflow: hidden; }
+        </style>
+    </head>
+
+    <body>
+        <textarea id="source">
+
+class: center, middle, inverse
+count: false
+# MCP: The Tool Standard and How It Compares
+
+???
+~24 minutes, conceptual, no live coding. Three questions carry the lecture: why MCP instead of a REST API or your own tool; how MCP tools compare with your own; how MCP differs from skills. The protocol gets a short section at the end. The demo (task-server and mcp-agent) is described on one slide; students run it from the READMEs.
+
+---
+
+# Where Is the Data?
+
+- So far, our agents' tools work on the local machine: they read and edit files in a workspace
+- Much of what an agent needs lives in **other people's services**: issue trackers, calendars, chat, a CRM, a company database
+- Those services already have APIs
+
+.callout[The question for this lecture: how should an agent reach them?]
+
+???
+45 seconds. Pick up from the previous lecture's closing line: a standard way to connect agents to tools other people built. Name a few services students use. The local workspace is a small part of the world it needs.
+
+---
+
+# Three Ways to Connect
+
+Example: the agent needs to read and close tasks in a team's online task tracker.
+
+| Option | Who writes the tool | What the model does |
+|---|---|---|
+| **1. Direct API access** | No one. The agent has a generic `http_request` tool. | Writes HTTP requests to the tracker's REST API |
+| **2. A custom tool** | You | Calls `list_tasks()`, which your code turns into API calls |
+| **3. An MCP server** | The service provider | Calls the provider's `list_tasks`, discovered at startup |
+
+???
+45 seconds. Walk the table. Options 1 and 2 use what students already know. The next two slides explain why each falls short, which motivates option 3.
+
+---
+
+# Why Not Let the Model Call the API?
+
+- The model knows the API only from **training data**: old versions, renamed fields, removed endpoints
+- REST responses are built for programs: every field, deeply nested. Every tool result enters the context.
+- The request needs an **API key**. If the model writes the request, the key is in the context, where an injection can find it.
+- A tool that can reach any URL is a way to send data out: the third part of the lethal trifecta.
+
+.callout[A REST API is designed for programmers, who read the documentation before they write code. A model learns each tool only from the name and description in its context.]
+
+???
+75 seconds. Each bullet connects to earlier material: the outdated ffmpeg flags the model wrote before it had a skill, token-efficient tool results, and prompt injection. The key-in-the-context point is the strongest: a custom tool or an MCP server keeps the secret in code the model never sees.
+
+---
+
+# Why Not Write Your Own Tool?
+
+This is what the course has done all along, and it works well:
+
+- Lean: only the tools the task needs
+- Full control over what each tool does and returns
+- The key stays in your code
+
+The cost is the work, and it multiplies:
+
+- One set of tools for **every service**, kept up to date when the service's API changes
+- Sign-in for every service: many use OAuth, which takes real code to support
+- Works in **one agent** only
+  - The tool is code inside your harness: a Python function and a registry entry
+  - Claude Code, ChatGPT, and Cursor cannot load it, so each one builds its own version of the same integration
+
+???
+60 seconds. Be fair to custom tools; they remain the right choice in many cases, and the "Which Should You Use?" slide returns to this. The last bullet sets up the next slide. Our tools are Python functions in our own registry; no other agent can call them. Each agent that wants GitHub or Slack writes that integration again.
+
+---
+
+# The Integration Problem
+
+.split-left[
+- **M** agents and apps, **N** services
+- Without a standard: **M × N** integrations, each written separately
+- With a shared standard: each app writes the client side once, and each service writes the server side once: **M + N**
+- The service provider writes the tools, once. Every app that speaks the standard can use them.
+]
+
+.split-right[
+<img src="integrations-mxn.png" style="width:100%; margin-top:0.3em;"/>
+]
+
+<div class="clear"></div>
+
+.callout[MCP moves tool-writing from the agent builder to the service provider.]
+
+???
+75 seconds. This is the core argument of the lecture. The same idea made USB and the Language Server Protocol work: many editors, many languages, one protocol between them. The M × N framing is ours, not a quote from the MCP docs. Pause on the callout.
+
+---
+
+# What Is MCP?
+
+> "MCP (Model Context Protocol) is an open-source standard for connecting AI applications to external systems." — modelcontextprotocol.io
+
+- The docs compare it to a **USB-C port** for AI applications: one standard plug instead of a different cable for every device
+- An **MCP server** is a program that offers tools to agents. For most services, it is a thin layer over the API they already have.
+- Introduced by Anthropic in November 2024. Donated in December 2025 to the **Agentic AI Foundation** (Linux Foundation), which also governs Agent Skills.
+
+???
+60 seconds. "Thin layer" matters: the service does not rebuild itself for MCP. It adds one more way in, next to its web page and API. The next slide shows exactly that.
+
+---
+
+# The Demo App: A Task Tracker
+
+.split-left[
+- A small web app for a team's tasks, built for this lecture with Node.js and Express
+- **People** use the web page to read tasks and check them off. The page gets its data from a REST API.
+- **Agents** connect to the MCP endpoint, `/mcp`, and find three tools: `list_tasks`, `get_task`, `complete_task`
+]
+
+.split-right[
+<img src="task-tracker-page.png" style="width:100%; margin-top:0.3em; border:1px solid #ddd;"/>
+]
+
+<div class="clear"></div>
+
+.callout[The REST API and the MCP endpoint call the same functions. MCP adds a second way in, for agents.]
+
+???
+45 seconds. This is the tracker from the "Three Ways to Connect" example, built for real. Students can download and run it; the demo slide near the end explains how. The tasks describe work on a small Python project. In the demo, the coding agent reads a task over MCP, does the work in its workspace, and marks it complete, and the box on this page checks itself. The next slide compares what the REST API and the MCP tool return for the same tasks.
+
+---
+
+# Same Data, Written for a Model
+
+The same open tasks, read two ways:
+
+.split-left[
+**REST: `GET /api/tasks`**
+.small-code[
+```json
+[{"id": 2,
+  "title": "Add format_duration to utils.py",
+  "details": "Add format_duration(seconds)
+    to utils.py. It returns a short ...",
+  "done": false},
+ ...]
+```
+]
+]
+
+.split-right[
+**MCP: `list_tasks`**
+<pre class="remark-code mcp-out">&amp;#35;2 [open] Add format_duration to utils.py
+&amp;#35;3 [open] Write tests for format_duration
+&amp;#35;4 [open] List format_duration in the README</pre>
+.small[Description: *"List the tasks in the team's task tracker, one line per task: id, status, and title. Use get_task for a task's full details."*]
+]
+
+<div class="clear"></div>
+
+.callout[The MCP tool returns only what a model needs: metadata first, details on demand.]
+
+???
+75 seconds. Both doors reach the same data through the same functions in the server. The MCP door is designed for a reader that pays for every token. Point at the description: it tells the model when to use the tool and what to call next.
+
+---
+
+# Is MCP a Tool?
+
+- No. MCP is a **protocol**: a standard set of messages between an agent and a server. The messages are JSON, sent over **HTTP**.
+- An **MCP server** is a web server, usually run by the service provider, that offers tools to agents at a URL, such as the demo's `http://localhost:3000/mcp`
+- An **MCP tool** is a tool on that server: a name, a description, an input schema, and code that runs on the server
+- The agent uses two messages: `tools/list` asks what tools the server has, and `tools/call` runs one
+- Neither side writes these messages by hand. Each side uses an **MCP SDK**, a library that does the plumbing.
+
+.callout[Any agent with an MCP client can use any MCP server.]
+
+???
+75 seconds. Separate three words students hear mixed together: the protocol, a server, a tool. The next slide shows the two messages as they travel. The last bullet leads into the diagram.
+
+---
+
+# What Does a Message Look Like?
+
+Each message is an **HTTP POST** to the server's URL. The body is **JSON**, in the JSON-RPC 2.0 format.
+
+.split-left[
+**`tools/list`: what tools do you have?**
+.small-code[
+```json
+POST http://localhost:3000/mcp
+{"jsonrpc": "2.0", "id": 1,
+ "method": "tools/list", "params": {...}}
+
+Response:
+{"jsonrpc": "2.0", "id": 1, "result": {"tools": [
+  {"name": "complete_task",
+   "description": "Mark a task as done. ...",
+   "inputSchema": {...}},
+  ...]}}
+```
+]
+]
+
+.split-right[
+**`tools/call`: run this tool**
+.small-code[
+```json
+POST http://localhost:3000/mcp
+{"jsonrpc": "2.0", "id": 2,
+ "method": "tools/call",
+ "params": {"name": "complete_task",
+            "arguments": {"id": 2}}}
+
+Response:
+{"jsonrpc": "2.0", "id": 2, "result": {"content": [
+  {"type": "text",
+   "text": "Marked done: #2 [done] ..."}]}}
+```
+]
+]
+
+<div class="clear"></div>
+
+- **Stateless:** every request carries the protocol version, so the server keeps no session between requests
+- A local server gets the same JSON over standard input and output instead of HTTP
+
+???
+75 seconds. Point at the parts: the URL, `method`, `params`, and the `result` that comes back. The `tools/list` result is the name, description, and schema from "Is MCP a Tool?". The `tools/call` result follows the same contract as our own tools: text, with an `isError` flag when something failed. The slide is abbreviated: real requests also carry MCP headers and, in `params`, a `_meta` field with the protocol version and the client's capabilities. The task server's README shows complete requests with `curl`, and students can run them.
+
+---
+
+# Your Tool vs. an MCP Tool
+
+<img src="your-tool-vs-mcp-tool.png" style="width:94%; display:block; margin:0.1em auto 0;"/>
+
+.callout[The model makes the same tool call either way. With MCP, the service-specific code lives in the service.]
+
+???
+75 seconds. Walk the top row, then the bottom. Top: you write `list_tasks()`, and it calls the REST API. Bottom: the provider writes `list_tasks()`, and the MCP server library exposes it. Your harness holds only the MCP client library, which works with any server, so adding a second service takes a URL, not new code. Teal marks code written for this one service.
+
+---
+
+# Wiring MCP Tools Into the Agent
+
+.split-left[
+**What the model gets:** an ordinary tool definition
+.small-code[
+```json
+{
+  "name": "mcp__tasks__complete_task",
+  "description": "Mark a task as done. ...",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number",
+        "description": "The task id, ..."
+      }
+    },
+    "required": ["id"]
+  }
+}
+```
+]
+]
+
+.split-right[
+**At startup:** `list_tools()` sends `tools/list`
+.small-code[
+```python
+for tool in client.list_tools():
+    name = f"mcp__tasks__{tool.name}"
+    tools.append({"name": name,
+                  "description": tool.description,
+                  "input_schema": tool.input_schema})
+    TOOL_FUNCTIONS[name] = make_caller(tool.name)
+```
+]
+
+**On a tool call:** `call_tool()` sends `tools/call`
+.small-code[
+```python
+def make_caller(tool_name):
+    def caller(**arguments):
+        return client.call_tool(tool_name, arguments)
+    return caller
+```
+]
+]
+
+<div class="clear"></div>
+
+.small[
+The model calls `mcp__tasks__complete_task(id=2)` → `dispatch_tool()` finds `caller` → `client.call_tool("complete_task", {"id": 2})` → `tools/call` to the server → the result comes back as the tool result.
+]
+
+???
+90 seconds. Left: the definition from the server's `tools/list` reply, with two changes: the harness adds the `mcp__tasks__` prefix so tools from different servers cannot collide (Claude Code uses the same convention), and drops the `$schema` key. Right, top: the loop that runs once at startup; each MCP tool becomes a tool definition and a registry entry, the same two things every tool in our agent has. Right, bottom: the registry entry is a small function that hands the call to the client library. Then follow the bottom line from left to right: the model's tool call, the registry lookup, the library call, the HTTP message, the result. The agent loop and `dispatch_tool()` do not change. The code is simplified from `mcp_client.py`: the real client is async, so each call runs inside `asyncio.run()` and opens its own connection.
+
+---
+
+# What Does MCP Give You?
+
+MCP is a standard, so there are client and server libraries for it. They list tools, call tools, and handle HTTP, networking, and OAuth sign-in.
+
+- **Service developers** define their MCP tools on the server: a name, a description, a schema, and a function
+- **Harness developers** point the harness at the server's **endpoint**: the URL where the server accepts MCP messages
+  - At startup, the harness sends `tools/list` to that URL and adds each tool to its tool list
+  - In the demo agent: `MCP_SERVERS = {"tasks": "http://localhost:3000/mcp"}`
+  - In Claude Code: `claude mcp add --transport http tasks http://localhost:3000/mcp`
+
+.callout[The plumbing is done for you. Adding a service to an agent takes a URL, not code.]
+
+???
+60 seconds. This is the payoff of the standard. The provider writes and maintains the tools; the harness needs only the endpoint. Show the two ways to give a harness the URL: a line of configuration in the demo agent, one command in Claude Code. A server is only as good as its tool design: some servers wrap every REST endpoint as a tool, which brings back the problems of option 1.
+
+---
+
+# Progressive Disclosure, Again
+
+Each MCP server adds its tool definitions to every API call. With several servers, that is tens of thousands of tokens. The fix is the one skills use.
+
+.compact-table[
+| | Skills | MCP tools, with tool search |
+|---|---|---|
+| **Always in context** | The skill list: names and descriptions | The tool list: tool names |
+| **Loaded on demand** | A skill's instructions | A tool's full definition |
+| **How the model asks** | `load_skill` | A tool search tool |
+]
+
+.callout[The tool list works like the skill list: a small index up front, details on demand.]
+
+???
+60 seconds. Anthropic's example: five servers, 58 tools, about 55,000 tokens before the conversation starts. Tool search is on by default in Claude Code: MCP tools appear by name only, and the model loads a full definition when it needs one. Anthropic reports more than 85% fewer tool-definition tokens. Do not go into the details or into code execution with MCP; the narrative covers them.
+
+---
+
+# Which Should You Use?
+
+.compact-table[
+| Use | When |
+|---|---|
+| **Your own tools** | One agent with a known job; you need a few operations, shaped results, and control of every token |
+| **An MCP server** | The service already provides one; users choose which services to connect; or you are the provider and want every agent to reach your service |
+| **A command-line tool** | The agent can run commands and the service has a good CLI (`gh` for GitHub, `aws`). Models know popular CLIs from training, and a skill can teach the rest. A popular alternative to MCP for coding agents. |
+]
+
+.callout[Many agents use all three: their own tools for the core job, MCP for services, and a shell for CLIs.]
+
+???
+2 minutes. Work through one example per row. Your own agent with a fixed job: write the tools. A chat app whose users connect their own calendars: MCP. A coding agent in a sandbox that manages GitHub issues: `gh` plus a skill works well. Each answer fits a different agent; do not frame it as a contest.
+
+---
+
+# How Is MCP Different From Skills?
+
+> "MCP connects Claude to data; Skills teach Claude what to do with that data." — Anthropic, "Skills explained"
+
+.compact-table[
+| | Skill | MCP server |
+|---|---|---|
+| Gives the agent | Knowledge: how to do a task | Access: actions on another system |
+| Contains | Instructions, references, scripts | Tool definitions and the code behind them |
+| At run time | Text loaded into the context | A running program, local or remote |
+| New actions? | No. It uses the agent's existing tools. | Yes |
+| Token cost before use | ~100 tokens per skill | Every tool definition, unless the host defers them |
+]
+
+???
+90 seconds. A student question from the introduction to skills returns here: a tool is an action, a skill is knowledge. MCP is a standard for tools; Agent Skills is a standard for knowledge. Both are open, and both work across many agents.
+
+---
+
+# Using Both
+
+.split-left[
+Turn 3 of the demo uses all three kinds of tool:
+
+1. `mcp__tasks__get_task(id=3)`: MCP reads the task
+2. `load_skill("write-tests")`: a skill says how this project writes tests
+3. `edit_file("tests/test_utils.py", ...)`: the agent's own tool writes the file
+4. `mcp__tasks__complete_task(id=3)`: MCP marks the task done
+
+Real services split the same way: an MCP server gives access to the issue tracker; a skill describes how your team triages issues.
+]
+
+.split-right[
+<img src="skills-vs-mcp.png" style="width:100%; margin-top:0.3em;"/>
+]
+
+<div class="clear"></div>
+
+.callout[MCP for connectivity, skills for procedural knowledge.]
+
+???
+60 seconds. The callout paraphrases Anthropic's "Use both together: MCP for connectivity, Skills for procedural knowledge." The skill-plus-CLI option from the previous section is the case where a skill replaces an MCP server: the CLI gives the access, and the skill gives the knowledge.
+
+---
+
+# The Demo
+
+**A web app that also serves agents.** Two downloads on the lecture page:
+
+- **`task-server`** (Node.js and Express): the task tracker, with its web page, REST API, and MCP endpoint
+- **`mcp-agent`** (Python): the coding agent with skills, plus `mcp_client.py`
+
+Run the server, open its page, then run the agent's session:
+
+- The agent discovers the three tools at startup
+- It reads task 2, edits `utils.py`, and calls `complete_task`. **The box on the web page checks itself.**
+
+.info[Start with `task-server/README.md`. It also shows the raw MCP messages with `curl`, and how to connect the same server to Claude Code.]
+
+???
+60 seconds. Encourage students to run it. Point out the two languages: the server is JavaScript and the agent is Python, and MCP is the only thing they share. The agent's own tools, its skills, and the MCP tools all appear in one tool list. The deck ends here. Close with one sentence of transition: the next lecture covers agents that work with other agents. Do not preview it.
+
+        </textarea>
+        <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+        <script>
+            var slideshow = remark.create({
+                ratio: '16:9',
+                highlightStyle: 'github',
+                highlightLines: true,
+                countIncrementalSlides: false,
+                navigation: { scroll: false }
+            });
+        </script>
+    </body>
+</html>

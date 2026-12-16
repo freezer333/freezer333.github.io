@@ -6,13 +6,22 @@ and summarizing it into a compact context that preserves essential information.
 
 Shows before/after token counts to illustrate the savings.
 
-Usage: uv run compaction_demo.py
+Setup (README.md has the full steps):
+    python3 -m venv venv
+    source venv/bin/activate        # Windows PowerShell: venv/Scripts/Activate.ps1
+    pip install -r requirements.txt
+    python compaction_demo.py
+
+API key: this script reads ANTHROPIC_API_KEY from your shell environment.
+Set it in the terminal before you run the script:
+    macOS / Linux:        export ANTHROPIC_API_KEY=sk-ant-your-key-here
+    Windows PowerShell:   $env:ANTHROPIC_API_KEY="sk-ant-your-key-here"
 """
 
 import anthropic
 
 client = anthropic.Anthropic()
-MODEL = "claude-haiku-4-5-20251001"  # Haiku for speed/cost in demos
+MODEL = "claude-haiku-5-5"  # Haiku for speed/cost in demos
 
 # ---------------------------------------------------------------------------
 # A realistic multi-turn agent conversation to compact.
@@ -94,14 +103,15 @@ def compact_conversation(messages):
     """Compact a conversation using LLM summarization."""
     response = client.messages.create(
         model=MODEL,
-        max_tokens=1024,
+        max_tokens=2048,  # room for thinking, which counts toward max_tokens
         messages=[{
             "role": "user",
             "content": COMPACTION_PROMPT + format_conversation(messages)
         }]
     )
 
-    summary = response.content[0].text
+    # Haiku 5.5 can start a reply with a thinking block, so select text blocks by type.
+    summary = "".join(b.text for b in response.content if b.type == "text")
 
     # The compacted conversation: summary as context, then acknowledgment
     compacted = [
@@ -154,13 +164,13 @@ def main():
 
     response = client.messages.create(
         model=MODEL,
-        max_tokens=512,
+        max_tokens=2048,  # room for thinking, which counts toward max_tokens
         messages=compacted_messages
     )
 
     print(f"\nFollow-up question: {follow_up['content']}")
     print(f"\nAgent response (from compacted context):")
-    print(response.content[0].text)
+    print("".join(b.text for b in response.content if b.type == "text"))
     print(f"\n[Tokens: {response.usage.input_tokens} in, {response.usage.output_tokens} out]")
 
 

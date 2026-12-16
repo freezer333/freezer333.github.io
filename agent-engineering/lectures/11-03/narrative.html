@@ -1,0 +1,232 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Architectures — Narrative — Agent Engineering</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+    <nav class="topnav"><div class="page_content"><a href="../../"><img src="https://scottfrees.com/gib.jpg" alt="Home" class="topnav-logo"> Agent Engineering</a><span class="sep">/</span><a href="./">Lecture 11.3</a></div></nav>
+<div class="page_content"><h1>Multi-Agent Architectures</h1>
+<p>Systems of several cooperating agents get a lot of attention. Demos show agents with names and roles that talk to each other, and the design space is interesting to explore. The engineering reasons to use more than one agent are fewer than the attention suggests, and almost all of them come from ideas this course has already covered: context management and prompt design. This lecture explains those reasons, shows that a hand-off between agents is an ordinary tool call in the coding agent, covers choosing a model for each agent, surveys the frameworks that package the pattern, and ends with the costs of more agents and the advice to start with one.</p>
+<h2>One Agent, One Context</h2>
+<p>Everything an agent does lands in one <code>messages</code> list: the system prompt, the user&#39;s requests, every file it reads, and every tool result. Every model call sends the whole list again. Lecture 3.4 named this the single-context constraint: everything must fit in one context window, and multi-agent systems were promised as a way around it. This lecture is that topic.</p>
+<p>A general-purpose agent needs many kinds of information. A coding agent explores the project&#39;s directory structure, reads files, runs the code, reads error messages, and looks up API documentation. A long task fills its context with material it needed only once: a file it searched, a result it skimmed. The material stays there, and it is sent again on every later call.</p>
+<p>The tools from Modules 4 and 7 treat this growth. Token-efficient tools return less, and compaction summarizes the conversation once it gets long. Both slow the growth; neither stops it. Compaction acts on a context that is already full. A multi-agent design asks a different question: can the detail stay out of the main context in the first place?</p>
+<blockquote>
+<p>One agent has one context. Everything it reads stays there until something removes it.</p>
+</blockquote>
+<h2>Why Use More Than One Agent?</h2>
+<p>There are three reasons to split work across agents:</p>
+<ul>
+<li><strong>Context isolation.</strong> A sub-agent does the reading in its own context and returns a short report.</li>
+<li><strong>Focused prompts and tools.</strong> Each agent gets instructions and tools for one job.</li>
+<li><strong>Parallel work.</strong> Independent subtasks can run at the same time.</li>
+</ul>
+<p>The first two are the main ones, and both are context management: what goes into each context, and what stays out. A smaller context and a shorter list of tools make the model more accurate. A single agent that must do everything cannot keep either one small, because it needs every resource, skill, and tool in its context at once. A set of specialized agents can.</p>
+<p>The usual structure has a <strong>lead agent</strong> (also called an orchestrator) and one or more <strong>sub-agents</strong>. The lead talks to the user, works out what has to happen, and hands specific tasks to sub-agents. Each sub-agent has its own prompt, its own tools, and perhaps its own reference material for its one kind of task.</p>
+<p>A personal assistant shows the shape. One sub-agent manages a calendar: it has tools for calendar operations and documentation for the calendar&#39;s API, and it knows little else. A second sub-agent handles email. A third maintains a collection of documents and notes. The user asks the lead to find some documents, summarize them, send an email, and set up a follow-up meeting. The lead hands each part to the sub-agent built for it and assembles the results. Each sub-agent works with a small, focused context, and the lead never sees the calendar&#39;s API documentation or the raw search results.</p>
+<h3>Context Isolation</h3>
+<p><img src="lead-and-subagents.png" alt="A lead agent with a small, tidy context and three sub-agents with large ones, each returning a short summary"></p>
+<p>Context isolation works like this:</p>
+<ol>
+<li>The lead agent hands a task to a sub-agent.</li>
+<li>The sub-agent starts with an empty <code>messages</code> list and reads what it needs.</li>
+<li>It returns its final answer, and its <code>messages</code> list is thrown away.</li>
+<li>The lead&#39;s context grows by one tool call and one short report.</li>
+</ol>
+<p>Take a concrete task: find every place in a project that formats a number of seconds as minutes and seconds by hand. The answer may require reading eight files, while the lead needs three lines: the file names and line numbers. With a sub-agent, the eight files never enter the lead&#39;s context, so they are never sent again on later calls. Anthropic&#39;s guide to context engineering describes the same shape: a sub-agent may use tens of thousands of tokens and return a summary of 1,000 to 2,000.</p>
+<p>A sub-agent is <strong>compaction done in advance</strong>. Compaction (Lecture 7.3) summarizes after the context fills, and the summarizer has to guess which details will matter later. A sub-agent writes its report at the hand-off, knowing exactly what it was asked to find. The detail never enters the lead&#39;s context, so nothing has to be removed later.</p>
+<p>A larger context window does not solve the same problem. It delays the point at which the context is full, but every token is still sent again on every call, and output quality still drops as the context grows (Lecture 3.4). A sub-agent keeps the detail out of the lead&#39;s context altogether.</p>
+<h3>Focused Prompts and Tools</h3>
+<p>A single prompt that covers every job grows long, and its instructions start to conflict (Lecture 3.4). A focused prompt states one job, one output format, and only the tools for it. Fewer tools also mean shorter tool definitions on every call and fewer ways for the agent to go wrong. A tool an agent does not have is the strongest guardrail there is (Lecture 11.1): an agent without <code>edit_file</code> cannot edit a file, whatever its prompt or its input says.</p>
+<p>A coding agent might use three agents:</p>
+<table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>Job</th>
+<th>Tools</th>
+<th>Model</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lead</td>
+<td>Talk to the user, plan, edit</td>
+<td>all, plus <code>delegate</code></td>
+<td>Sonnet</td>
+</tr>
+<tr>
+<td>Explorer</td>
+<td>Find code and report where it is</td>
+<td><code>list_files</code>, <code>read_file</code></td>
+<td>Haiku</td>
+</tr>
+<tr>
+<td>Reviewer</td>
+<td>Check a change against the project&#39;s rules</td>
+<td><code>read_file</code></td>
+<td>Sonnet</td>
+</tr>
+</tbody></table>
+<p>The explorer and the reviewer cannot edit anything. The reviewer shows a second benefit of a separate context. A model that reviews its own work in the same context tends to agree with the reasoning it just wrote. A reviewer with an empty context sees only the change and the rules, and judges the change on those alone.</p>
+<h3>Parallel Work</h3>
+<p>When subtasks are independent, sub-agents can run at the same time. Research across several sources is the common case: each sub-agent searches one source, and the lead combines the reports. The lead&#39;s model can request several hand-offs in one response, as it can request several tool calls, and the harness runs them with threads or asynchronous code. The pattern itself does not change.</p>
+<h2>Handing Off in Python</h2>
+<p>Building a sub-agent requires nothing new. An agent is a loop that calls the model, runs the tools it requests, and repeats until the model gives a final answer. The coding agent&#39;s <code>run_turn()</code> function is that loop. A sub-agent is the same loop, run with a new <code>messages</code> list, and the lead starts it with a tool call.</p>
+<h3>A Sub-Agent Is a Function</h3>
+<pre><code class="language-python">SUBAGENTS = {
+    &quot;explorer&quot;: {
+        &quot;model&quot;: &quot;claude-haiku-5-5&quot;,
+        &quot;system&quot;: &quot;You find code in a project. Read files; never edit. &quot;
+                  &quot;Reply with file names, line numbers, and one line on each.&quot;,
+        &quot;tools&quot;: [LIST_FILES_TOOL, READ_FILE_TOOL],
+    },
+}
+
+def run_subagent(agent, task):
+    spec = SUBAGENTS[agent]
+    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: task}]   # a new, empty context
+    return run_turn(messages, spec[&quot;system&quot;], spec[&quot;tools&quot;], spec[&quot;model&quot;])
+</code></pre>
+<p>Each entry in <code>SUBAGENTS</code> defines one sub-agent: its model, its system prompt, and its tools. The explorer has a short prompt (a real one would say more) and two read-only tools. <code>LIST_FILES_TOOL</code> and <code>READ_FILE_TOOL</code> stand for the <code>list_files</code> and <code>read_file</code> definitions already in the coding agent&#39;s <code>TOOLS</code> list.</p>
+<p><code>run_subagent()</code> builds a <code>messages</code> list that holds only the task and passes it to <code>run_turn()</code>. The call is abbreviated: the coding agent&#39;s <code>run_turn()</code> also takes the API client, the token tracker, and the turn number, and it needs a <code>model</code> parameter so that each agent can use its own. Inside <code>run_turn()</code>, the sub-agent&#39;s whole loop runs: model calls, tool calls, and tool results. All of that history lives in the local <code>messages</code> list, which disappears when the function returns. Only the final text comes back. That one fact is the context management.</p>
+<p>To the lead, a sub-agent looks like a tool: one call and one result. Inside, it differs from a tool. A tool runs fixed code. A sub-agent runs a full agent loop, makes its own model calls, and decides its own steps.</p>
+<h3>The Hand-Off Is a Tool Call</h3>
+<p>The lead starts a sub-agent through a tool:</p>
+<pre><code class="language-python">DELEGATE_TOOL = {
+    &quot;name&quot;: &quot;delegate&quot;,
+    &quot;description&quot;: &quot;Give a self-contained task to a sub-agent. The sub-agent &quot;
+                   &quot;cannot see this conversation, so include every detail it &quot;
+                   &quot;needs. Returns the sub-agent&#39;s report.&quot;,
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;agent&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: list(SUBAGENTS)},
+            &quot;task&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;The complete task.&quot;},
+        },
+        &quot;required&quot;: [&quot;agent&quot;, &quot;task&quot;],
+    },
+}
+
+tools = TOOLS + [DELEGATE_TOOL]
+TOOL_FUNCTIONS[&quot;delegate&quot;] = run_subagent
+</code></pre>
+<p>The <code>agent</code> property lists the available sub-agents by name. The lead&#39;s model decides when to delegate, as it decides when to call any tool. When it does, <code>dispatch_tool()</code> from the tool registry (Lecture 6.3) runs <code>run_subagent()</code>, and the report becomes the <code>tool_result</code>. The harness gains one tool definition and one registry entry, the same wiring used for skills and MCP tools in Modules 10 and 11. The registry line is abbreviated. In the coding agent, each <code>TOOL_FUNCTIONS</code> entry also names the tool&#39;s path argument, so the full line is <code>TOOL_FUNCTIONS[&quot;delegate&quot;] = (run_subagent, None)</code>. <code>dispatch_tool()</code> passes the tool&#39;s input as keyword arguments, so <code>run_subagent()</code> receives <code>agent</code> and <code>task</code>.</p>
+<p>The tool description matters most. A sub-agent knows what the user wants only from the task text, because it cannot see the lead&#39;s conversation. The description tells the lead to write a complete, self-contained task.</p>
+<p>A sub-agent can call another sub-agent only if it has the <code>delegate</code> tool, and usually it should not. Each level multiplies the tokens and makes a failure harder to trace. One level of sub-agents is enough for most agents.</p>
+<h3>What Each Agent Sees</h3>
+<p>Return to the formatting task. The user asks the lead to make every script use a shared function, <code>format_timestamp()</code>. The lead delegates the search to the explorer. Its messages look like this:</p>
+<pre><code class="language-text">user:      Make every script use format_timestamp().
+assistant: delegate(agent=&quot;explorer&quot;, task=&quot;List every
+           place that formats seconds as M:SS by hand...&quot;)
+user:      tool_result: &quot;Three places: publish.py
+           line 42, captions.py line 18, report.py line 77.&quot;
+assistant: read_file(&quot;publish.py&quot;) ... edit_file(...)
+</code></pre>
+<p>The explorer&#39;s messages, built inside <code>run_subagent()</code>, look like this:</p>
+<pre><code class="language-text">user:      List every place that formats seconds
+           as M:SS by hand...
+assistant: list_files(&quot;.&quot;)
+user:      tool_result: nine files
+assistant: read_file(&quot;publish.py&quot;)
+user:      tool_result: (the whole file)
+           ... seven more files ...
+assistant: Three places: publish.py line 42, ...
+</code></pre>
+<p>In both lists, the <code>user</code> messages after the first are tool results, as in any agent loop. The explorer&#39;s list holds eight whole files. The lead&#39;s list holds one tool call and a three-line report, and the lead reads only the three files it edits. When the explorer returns, its messages are thrown away. Context isolation is visible in the data structures themselves.</p>
+<h2>A Model for Each Subtask</h2>
+<p><img src="model-per-subtask.png" alt="A capable, expensive lead model handing simple tasks to small, cheap models"></p>
+<p>Each agent can run on a different model. The work differs in what it needs:</p>
+<ul>
+<li>Reading, searching, and summarizing are simple and use many tokens. A small, fast model does them well.</li>
+<li>Planning, judging, and editing need a strong model.</li>
+</ul>
+<p>The tokens pile up in the sub-agents, because that is where the reading happens. A cheaper model there saves the most. In the coding agent, the explorer runs on Haiku: searching a code base for references does not need a stronger model. The lead runs on Sonnet. A reviewer might run on Sonnet, or on Opus for a final review, since it runs only during the review. Changing an agent&#39;s model is one field in its definition. Lecture 3.2 covered the model tiers, and Lecture 7.3 used the same idea when it ran compaction on Haiku.</p>
+<p>The personal assistant shows the same principle. Finding an empty time slot in a calendar takes little reasoning. With a good system prompt and a well-written skill, an inexpensive model does the job well. The lead, on a stronger and more expensive model, delegates the work, and none of the calendar tool calls enter its context.</p>
+<blockquote>
+<p>Put the cheap model where the tokens are, and the strong model where the decisions are.</p>
+</blockquote>
+<h2>Frameworks for Multiple Agents</h2>
+<p>Several frameworks package the multi-agent pattern, as frameworks package single agents. They fall into two groups: independent frameworks, and SDKs from the companies that make the models.</p>
+<table>
+<thead>
+<tr>
+<th>Framework</th>
+<th>Languages</th>
+<th>How it models multiple agents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LangGraph</td>
+<td>Python, TypeScript</td>
+<td>Agents are nodes in a graph, with edges that pass shared state</td>
+</tr>
+<tr>
+<td>CrewAI</td>
+<td>Python</td>
+<td>A crew of agents with roles works through a list of tasks</td>
+</tr>
+<tr>
+<td>Mastra</td>
+<td>TypeScript</td>
+<td>A supervisor agent calls sub-agents</td>
+</tr>
+<tr>
+<td>OpenAI Agents SDK</td>
+<td>Python, TypeScript</td>
+<td>Hand-offs pass the conversation to another agent, or agents run as tools</td>
+</tr>
+<tr>
+<td>Claude Agent SDK</td>
+<td>Python, TypeScript</td>
+<td>Sub-agents with their own prompt, tools, and model return a final message</td>
+</tr>
+<tr>
+<td>Google ADK</td>
+<td>Python, TypeScript, Go, Java, Kotlin</td>
+<td>A coordinator agent with sub-agents, plus sequential, loop, and parallel workflows</td>
+</tr>
+</tbody></table>
+<p>LangGraph is part of the LangChain ecosystem. Microsoft Agent Framework, the successor to AutoGen, is another option for .NET developers.</p>
+<p>Each one packages the parts built in this lecture: separate contexts, focused prompts and tools, and a hand-off between agents. They offer convenient APIs, and the concept underneath is the same. Because the pattern was built here by hand first, a framework becomes a convenience that can be read and debugged.</p>
+<p>One distinction is worth noting. In the OpenAI Agents SDK, a <strong>hand-off</strong> transfers the conversation to another agent, which then takes over. A <strong>sub-agent</strong>, as built here, is called like a tool, and its report comes back to the caller. The OpenAI SDK supports both.</p>
+<h2>What Does It Cost?</h2>
+<p>Sub-agents keep each context small, and a well-designed sub-agent gives good results. Across the whole system, though, more agents bring four costs.</p>
+<p><strong>Tokens multiply.</strong> A multi-agent system is chatty: sub-agents make many tool calls, report back, and are called again. Part of the cost comes from the hand-off itself. A sub-agent cannot see the lead&#39;s conversation, so every task must restate what the sub-agent needs to know. The next time the lead calls the same sub-agent, it must restate that context again. The material comes from the lead&#39;s context and is copied into a sub-agent&#39;s context on every call. Each sub-agent&#39;s context is small, but the system repeats itself. Anthropic measured its multi-agent research system at about 15 times the tokens of a chat; a single agent used about 4 times. That system was built for research, where the work splits well across agents and the gain justified the cost. The multiplier for another system depends on how it uses sub-agents, but a multi-agent system will use more tokens than a single agent. Anthropic&#39;s report also notes that most coding tasks have fewer truly parallel parts than research.</p>
+<p><strong>Context gets lost.</strong> The sub-agent knows only the task text, and the lead knows only the report. A vague task gets a confident answer to the wrong question. A sub-agent may also notice something important and leave it out of its report. Teams of people lose information at hand-offs in the same way.</p>
+<p><strong>Decisions conflict.</strong> Two agents that both write can make choices that do not fit together, especially when they run in parallel and neither knows what the other is doing. Cognition gives an example: two sub-agents each build part of a Flappy Bird clone. One builds a background in the style of Super Mario, and the other builds a bird that does not match it.</p>
+<p><strong>More to build and debug.</strong> There are more prompts to write and test, and a failure can be in any agent or in any hand-off.</p>
+<p>The practical rule follows from these costs:</p>
+<blockquote>
+<p>Keep the writing and the decisions in one agent. Sub-agents read and report.</p>
+</blockquote>
+<p>Cognition reached the same conclusion in a later post: multi-agent systems work best when writes stay in a single thread and the other agents contribute information or judgment, such as a reviewer with a clean context.</p>
+<h2>Sometimes Less Is More</h2>
+<p><img src="less-is-more.png" alt="A crowded, tangled team of agents compared with one calm agent at a tidy desk"></p>
+<p>Start with one agent and good context management: efficient tools, compaction, and skills. Everything this course has covered applies to every agent in a multi-agent system. Extra agents are sometimes used to cover for weak agent engineering, such as a bloated context, too many tools, or no compaction. That does not work. Each agent still needs good context management, efficient tools, correct compaction, and high-quality skills. One agent built this way can do far more than most people expect.</p>
+<p>Add a sub-agent when a specific need appears:</p>
+<ul>
+<li><strong>One job floods the lead&#39;s context.</strong> A side task produces many tokens that are never useful again, and its result is a few lines.</li>
+<li><strong>A subtask needs its own prompt and tools.</strong> Its instructions and tools would not help the lead with anything else.</li>
+<li><strong>Subtasks can run beside each other.</strong> They are independent, and running them at the same time saves real time.</li>
+</ul>
+<p>Each agent added brings more tokens, more hand-offs (which are slow), and more places to fail. One well-designed agent is often faster, cheaper, and more effective than an elaborate architecture.</p>
+<blockquote>
+<p>Add an agent only when you can name the context problem it solves.</p>
+</blockquote>
+<h2>Takeaways</h2>
+<ul>
+<li><strong>The main reason for more than one agent is context management.</strong> A sub-agent does its reading in its own context and returns a short report, so the detail never enters the lead&#39;s context.</li>
+<li><strong>A sub-agent is compaction done in advance.</strong> The agent that did the reading writes the summary, knowing what it was asked to find.</li>
+<li><strong>Focused agents behave better.</strong> Each gets one job, a short prompt, and only the tools it needs; a missing tool is a guardrail.</li>
+<li><strong>A sub-agent is a function, and the hand-off is a tool call.</strong> <code>run_subagent()</code> runs the agent loop with a new <code>messages</code> list, and the lead calls it through a <code>delegate</code> tool.</li>
+<li><strong>Choose a model for each agent.</strong> Put the cheap model where the tokens are and the strong model where the decisions are.</li>
+<li><strong>More agents cost more.</strong> Tokens multiply, context gets lost at hand-offs, decisions can conflict, and there is more to debug. Keep the writing in one agent.</li>
+<li><strong>Start with one agent.</strong> Add a sub-agent only when you can name the context problem it solves.</li>
+</ul>
+</div>
+</body>
+</html>

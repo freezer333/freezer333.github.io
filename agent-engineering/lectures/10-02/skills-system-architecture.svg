@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="760" viewBox="0 0 1600 760" font-family="Inter, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f3b6e"/></marker>
+<marker id="aht" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7f95"/></marker>
+</defs>
+<rect width="1600" height="760" fill="#ffffff"/>
+<rect x="30" y="30" width="1540" height="300" rx="18" fill="#f5f8fc" stroke="#cbd5e1" stroke-width="2"/>
+<text x="55" y="70" text-anchor="start" font-size="26" font-weight="700" fill="#0f3b6e">At startup</text>
+<rect x="30" y="380" width="1540" height="350" rx="18" fill="#f5f8fc" stroke="#cbd5e1" stroke-width="2"/>
+<text x="55" y="420" text-anchor="start" font-size="26" font-weight="700" fill="#0f3b6e">During a task: only when the model asks</text>
+<rect x="80" y="100" width="340" height="200" rx="12" fill="#dbe7f3" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="250" y="140" text-anchor="middle" font-size="26" font-weight="700" fill="#0f3b6e" font-family="JetBrains Mono, monospace">skills/</text>
+<rect x="120" y="160" width="260" height="34" rx="6" fill="#ffffff" stroke="#2c5aa0" stroke-width="2"/>
+<text x="250" y="184" text-anchor="middle" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">ffmpeg/SKILL.md</text>
+<rect x="120" y="202" width="260" height="34" rx="6" fill="#ffffff" stroke="#2c5aa0" stroke-width="2"/>
+<text x="250" y="226" text-anchor="middle" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">write-tests/SKILL.md</text>
+<rect x="120" y="244" width="260" height="34" rx="6" fill="#ffffff" stroke="#2c5aa0" stroke-width="2"/>
+<text x="250" y="268" text-anchor="middle" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">commit-message/SKILL.md</text>
+<line x1="424" y1="200" x2="536" y2="200" stroke="#0f3b6e" stroke-width="4" marker-end="url(#ah)"/>
+<rect x="540" y="120" width="380" height="160" rx="12" fill="#1f7f95" stroke="#0f3b6e" stroke-width="3"/>
+<text x="730" y="180" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="JetBrains Mono, monospace">discover_skills()</text>
+<text x="730" y="216" text-anchor="middle" font-size="20" font-weight="400" fill="#fff">scan folders, parse frontmatter</text>
+<text x="730" y="246" text-anchor="middle" font-size="20" font-weight="400" fill="#fff">keep name + description</text>
+<line x1="924" y1="200" x2="1036" y2="200" stroke="#0f3b6e" stroke-width="4" marker-end="url(#ah)"/>
+<rect x="1040" y="100" width="480" height="200" rx="12" fill="#dbe7f3" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="1280" y="140" text-anchor="middle" font-size="26" font-weight="700" fill="#0f3b6e">System prompt</text>
+<rect x="1070" y="160" width="420" height="120" rx="6" fill="#ffffff" stroke="#2c5aa0" stroke-width="2"/>
+<text x="1090" y="188" text-anchor="start" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">&lt;available_skills&gt;</text>
+<text x="1090" y="213" text-anchor="start" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">  &lt;skill name="ffmpeg"&gt;…</text>
+<text x="1090" y="238" text-anchor="start" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">  &lt;skill name="write-tests"&gt;…</text>
+<text x="1090" y="263" text-anchor="start" font-size="18" font-weight="400" fill="#334155" font-family="JetBrains Mono, monospace">&lt;/available_skills&gt;</text>
+<circle cx="1520" cy="100" r="22" fill="#1f7f95"/><text x="1520" y="108" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">1</text>
+<line x1="1280" y1="304" x2="1280" y2="360" stroke="#0f3b6e" stroke-width="4" marker-end="url(#ah)"/>
+<rect x="1130" y="470" width="300" height="110" rx="12" fill="#0f3b6e" stroke="#0f3b6e" stroke-width="3"/>
+<text x="1280" y="518" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">Model</text>
+<text x="1280" y="552" text-anchor="middle" font-size="20" font-weight="400" fill="#fff">reads descriptions</text>
+<line x1="1280" y1="365" x2="1280" y2="466" stroke="#0f3b6e" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="1126" y1="500" x2="856" y2="500" stroke="#1f7f95" stroke-width="4" marker-end="url(#aht)"/>
+<text x="990" y="486" text-anchor="middle" font-size="19" font-weight="700" fill="#1f7f95" font-family="JetBrains Mono, monospace">load_skill("ffmpeg")</text>
+<rect x="470" y="450" width="380" height="100" rx="12" fill="#dbe7f3" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="660" y="492" text-anchor="middle" font-size="26" font-weight="700" fill="#0f3b6e">SKILL.md body</text>
+<text x="660" y="526" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">rules, recipes, map of files</text>
+<circle cx="850" cy="450" r="22" fill="#1f7f95"/><text x="850" y="458" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">2</text>
+<polyline points="1126,560 1060,560 1060,650 856,650" fill="none" stroke="#1f7f95" stroke-width="4" marker-end="url(#aht)"/>
+<text x="880" y="714" text-anchor="start" font-size="19" font-weight="700" fill="#1f7f95" font-family="JetBrains Mono, monospace">load_skill("ffmpeg", "references/encoding.md")</text>
+<rect x="470" y="600" width="380" height="100" rx="12" fill="#dbe7f3" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="660" y="642" text-anchor="middle" font-size="26" font-weight="700" fill="#0f3b6e">One reference file</text>
+<text x="660" y="676" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">only the one the task needs</text>
+<circle cx="850" cy="600" r="22" fill="#1f7f95"/><text x="850" y="608" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">3</text>
+<line x1="466" y1="500" x2="380" y2="500" stroke="#0f3b6e" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="466" y1="650" x2="380" y2="650" stroke="#0f3b6e" stroke-width="4" marker-end="url(#ah)"/>
+<rect x="80" y="450" width="296" height="250" rx="12" fill="#dbe7f3" stroke="#2c5aa0" stroke-width="2.5"/>
+<text x="228" y="500" text-anchor="middle" font-size="26" font-weight="700" fill="#0f3b6e">Messages</text>
+<text x="228" y="540" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">tool results</text>
+<text x="228" y="568" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">stay in the context</text>
+<text x="228" y="596" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">for the rest of</text>
+<text x="228" y="624" text-anchor="middle" font-size="20" font-weight="400" fill="#334155">the session</text>
+</svg>

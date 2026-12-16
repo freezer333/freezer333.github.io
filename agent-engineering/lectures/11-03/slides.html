@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Multi-Agent Architectures — Agent Engineering</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="../../styles/slides.css">
+    <style>
+        /* Framework logo grid: two rows of three cards */
+        .fw-group { font-size: 0.7em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-light); margin: 0.2em 0 0.4em; }
+        .logos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 1.2em; margin-bottom: 0.7em; }
+        .fw { text-align: center; font-size: 0.72em; line-height: 1.35; padding: 0.5em 0.8em 0.6em; border: 1px solid var(--border); border-radius: 8px; background: #fbfcfe; }
+        .fw .mark { height: 52px; display: flex; align-items: center; justify-content: center; margin-bottom: 0.4em; }
+        .fw .mark img { max-width: 180px; object-fit: contain; }
+        .fw b { display: block; font-size: 1.12em; }
+        .fw .lang { display: block; color: var(--text-light); margin-bottom: 0.2em; }
+        .invert { filter: invert(1); }
+    </style>
+</head>
+<body>
+    <textarea id="source">
+
+class: center, middle, inverse
+count: false
+# Multi-Agent Architectures
+
+---
+
+# One Agent, One Context
+
+- Everything the agent does lands in one `messages` list: the system prompt, the user's requests, every file it reads, every tool result
+- Every model call sends the whole list again
+- A long task fills the context with material the agent needed once: a file it searched, a result it skimmed
+- Efficient tools and compaction slow the growth. They do not stop it.
+
+.callout[One agent has one context. Everything it reads stays there until something removes it.]
+
+???
+90 seconds. Recall the context growth students measured on the coding agent, and the compaction they built. Both treat a context that is already full. This lecture asks a different question: can the detail stay out of the main context in the first place?
+
+---
+
+# Why More Than One Agent?
+
+- **Context isolation:** a sub-agent does the reading in its own context and returns a short report
+- **Focused prompts and tools:** each agent gets instructions and tools for one job
+- **Parallel work:** independent subtasks can run at the same time
+
+.callout[Most of the reasons are context management: what goes into each context, and what stays out.]
+
+???
+1 minute. The map for the section. The next two slides take the first two reasons in turn. Parallel work gets only this bullet: research across several sources is the common case. Running agents at the same time needs threads or async code, and the pattern is the same.
+
+---
+
+# Context Isolation
+
+.split-left[
+- The lead agent hands a task to a sub-agent
+- The sub-agent starts with an empty `messages` list and reads what it needs
+- It returns its final answer, and its `messages` list is thrown away
+- The lead's context grows by one tool call and one short report
+]
+
+.split-right[
+<img src="lead-and-subagents.png" style="width:100%"/>
+]
+
+<div class="clear"></div>
+
+.callout[A sub-agent is compaction done in advance: the summary is written at the hand-off, by the agent that did the reading.]
+
+???
+2 minutes. The central idea of the lecture. Example: "find every place that formats seconds by hand." The answer needs eight files read; the lead needs three lines. With a sub-agent, the eight files never enter the lead's context, so they are not sent again on every later call.
+
+Compare with compaction: compaction summarizes after the context fills, and the summarizer has to guess what matters. The sub-agent knows exactly what it was asked to find. Anthropic's context engineering guide describes the same shape: a sub-agent may use tens of thousands of tokens and return a summary of 1,000 to 2,000.
+
+---
+
+# Different Prompts for Different Jobs
+
+- One prompt for every job grows long, and its instructions start to conflict
+- A focused prompt states one job, one output format, and only the tools for it
+- Fewer tools means shorter tool definitions on every call, and less the agent can do wrong
+- A reviewer with a fresh context checks the work without the reasoning that produced it
+
+.small[
+| Agent | Job | Tools | Model |
+|---|---|---|---|
+| Lead | Talk to the user, plan, edit | all, plus `delegate` | Sonnet |
+| Explorer | Find code and report where it is | `list_files`, `read_file` | Haiku |
+| Reviewer | Check a change against the project's rules | `read_file` | Sonnet |
+]
+
+???
+2 minutes. Walk the table one row at a time. The explorer and the reviewer have no `edit_file`: a missing tool is the strongest guardrail.
+
+The reviewer point is worth a sentence: a model that reviews its own work in the same context tends to agree with the reasoning it just wrote. A sub-agent with an empty context sees only the change and the rules.
+
+The Model column sets up the model-choice slide; do not discuss it yet.
+
+---
+
+# A Sub-Agent Is a Function
+
+.small-code[
+```python
+SUBAGENTS = {
+    "explorer": {
+        "model": "claude-haiku-4-5-20251001",
+        "system": "You find code in a project. Read files; never edit. "
+                  "Reply with file names, line numbers, and one line on each.",
+        "tools": [LIST_FILES_TOOL, READ_FILE_TOOL],
+    },
+}
+
+def run_subagent(agent, task):
+    spec = SUBAGENTS[agent]
+    messages = [{"role": "user", "content": task}]   # a new, empty context
+    return run_turn(messages, spec["system"], spec["tools"], spec["model"])
+```
+]
+
+- `run_turn()` is our agent's inner loop, with the model passed in
+- The sub-agent's `messages` list exists only inside this function
+- Only the final text comes back
+
+???
+90 seconds. The whole sub-agent is the loop students already wrote, called with a new list. Point at three things: the model field, the read-only tool list, and the fresh `messages`.
+
+The call to `run_turn()` is abbreviated: the real one also takes the client and the token tracker, and gains a `model` parameter so each agent can use its own.
+
+---
+
+# The Hand-Off Is a Tool Call
+
+.small-code[
+```python
+DELEGATE_TOOL = {
+    "name": "delegate",
+    "description": "Give a self-contained task to a sub-agent. The sub-agent "
+                   "cannot see this conversation, so include every detail it "
+                   "needs. Returns the sub-agent's report.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "agent": {"type": "string", "enum": list(SUBAGENTS)},
+            "task": {"type": "string", "description": "The complete task."},
+        },
+        "required": ["agent", "task"],
+    },
+}
+
+tools = TOOLS + [DELEGATE_TOOL]
+TOOL_FUNCTIONS["delegate"] = run_subagent
+```
+]
+
+- The lead's model decides when to delegate, as with any tool
+- `dispatch_tool()` runs `run_subagent()`, and the report becomes the `tool_result`
+
+???
+90 seconds. Nothing new in the harness: one tool definition and one registry entry, the same wiring as skills and MCP tools.
+
+The description matters most. The sub-agent knows only the task text, so the description tells the lead to write a complete task. The registry line is abbreviated the same way as on the MCP slides.
+
+---
+
+# What Each Agent Sees
+
+.split-left[
+**The lead's messages**
+
+.small-code[
+```text
+user:      Make every script use format_timestamp().
+assistant: delegate(agent="explorer", task="List every
+           place that formats seconds as M:SS by hand...")
+user:      tool_result: "Three places: publish.py
+           line 42, captions.py line 18, report.py line 77."
+assistant: read_file("publish.py") ... edit_file(...)
+```
+]
+]
+
+.split-right[
+**The explorer's messages**
+
+.small-code[
+```text
+user:      List every place that formats seconds
+           as M:SS by hand...
+assistant: list_files(".")
+user:      tool_result: nine files
+assistant: read_file("publish.py")
+user:      tool_result: (the whole file)
+           ... seven more files ...
+assistant: Three places: publish.py line 42, ...
+```
+]
+]
+
+<div class="clear"></div>
+
+.callout[When the explorer returns, its messages are thrown away. The lead keeps one tool call and a three-line report.]
+
+???
+1 minute. Point from the right column to the left: eight whole files on the right, three lines on the left. The lead reads only the three files it edits. This slide shows the context isolation from earlier in the data structure itself.
+
+---
+
+# A Model for Each Subtask
+
+.split-left[
+- Reading, searching, and summarizing are simple and use many tokens: a small, fast model does them well
+- Planning, judging, and editing need a strong model
+- The tokens pile up in the sub-agents, so a cheaper model there saves the most
+- Changing the model is one field in the sub-agent's definition
+]
+
+.split-right[
+<img src="model-per-subtask.png" style="width:100%"/>
+]
+
+<div class="clear"></div>
+
+.callout[Put the cheap model where the tokens are, and the strong model where the decisions are.]
+
+???
+90 seconds. Same idea as using Haiku for compaction: the work that reads a lot and decides little goes to the cheaper model. Point back to the `model` field on the code slide. Do not quote prices; the model tiers were covered with the model landscape.
+
+---
+
+# Frameworks for Multiple Agents
+
+<div class="fw-group">Frameworks</div>
+<div class="logos">
+<div class="fw"><div class="mark"><img src="langchain_logo.png" style="height:30px"/></div><b>LangGraph</b><span class="lang">Python · TypeScript</span>Agents are nodes in a graph, with edges that pass shared state</div>
+<div class="fw"><div class="mark"><img src="crew-ai.png" style="height:52px"/></div><b>CrewAI</b><span class="lang">Python</span>A crew of agents with roles works through a list of tasks</div>
+<div class="fw"><div class="mark"><img src="mastra-logo.svg" class="invert" style="height:40px"/></div><b>Mastra</b><span class="lang">TypeScript</span>A supervisor agent calls sub-agents</div>
+</div>
+<div class="fw-group">SDKs from model providers</div>
+<div class="logos">
+<div class="fw"><div class="mark"><img src="openai.png" style="height:36px"/></div><b>OpenAI Agents SDK</b><span class="lang">Python · TypeScript</span>Hand-offs pass the conversation to another agent, or agents run as tools</div>
+<div class="fw"><div class="mark"><img src="anthropic-mark.png" style="height:38px"/></div><b>Claude Agent SDK</b><span class="lang">Python · TypeScript</span>Sub-agents with their own prompt, tools, and model return a final message</div>
+<div class="fw"><div class="mark"><img src="google-adk.png" style="height:64px"/></div><b>Google ADK</b><span class="lang">Python · TypeScript · Go · Java · Kotlin</span>A coordinator agent with sub-agents, plus sequential, loop, and parallel workflows</div>
+</div>
+
+.callout[Each one packages the parts we built: separate contexts, focused prompts and tools, and a hand-off between agents.]
+
+???
+1 minute. Two groups: independent frameworks on top, and the SDKs from the companies that make the models below. Name each one in a sentence; do not compare them in depth. Tie to the course philosophy: we built the pattern ourselves first, so a framework is now a convenience students can read and debug. One distinction is worth a sentence: OpenAI's hand-offs transfer the conversation to another agent, while a sub-agent is called and its report comes back, as ours does. Microsoft Agent Framework (the successor to AutoGen) is another option if a student asks about .NET.
+
+---
+
+# What Does It Cost?
+
+- **Tokens multiply.** Anthropic measured its multi-agent research system at about 15 times the tokens of a chat.
+- **Context gets lost.** The sub-agent knows only the task text; the lead knows only the report.
+- **Decisions conflict.** Two agents that both write can make choices that do not fit together.
+- **More to build and debug.** More prompts to write, and a failure can be in any agent or in a hand-off.
+
+.warning[Keep the writing and the decisions in one agent. Sub-agents read and report.]
+
+???
+90 seconds. The 15x figure is from Anthropic's research system; single agents use about 4x the tokens of a chat. There the work split well across agents and the gain justified the cost. The same post says most coding tasks have fewer truly parallel parts than research.
+
+Lost context: a vague task gets a confident answer to the wrong question. Conflicting decisions: Cognition's example gives two sub-agents parts of a Flappy Bird clone; one builds a Mario-style background, the other a bird that does not match. The warning box is the practical rule, and it is where Cognition landed: multi-agent systems work best when writes stay single-threaded and the other agents contribute intelligence, such as a clean-context reviewer.
+
+---
+
+# Sometimes Less Is More
+
+.split-left[
+- Start with one agent and good context management: efficient tools, compaction, skills
+- Add a sub-agent when one job floods the lead's context, needs its own prompt and tools, or can run beside others
+- Each agent you add brings more tokens, more hand-offs, and more places to fail
+]
+
+.split-right[
+<img src="less-is-more.png" style="width:100%"/>
+]
+
+<div class="clear"></div>
+
+.callout[Add an agent only when you can name the context problem it solves.]
+
+???
+60 seconds. The deck ends here. Close with one sentence of transition: this is the last lecture of the module, and the course closing follows. Do not preview it.
+
+    </textarea>
+    <script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+    <script>
+        var slideshow = remark.create({
+            ratio: '16:9',
+            highlightStyle: 'github',
+            highlightLines: true,
+            countIncrementalSlides: false,
+            navigation: { scroll: false }
+        });
+    </script>
+</body>
+</html>

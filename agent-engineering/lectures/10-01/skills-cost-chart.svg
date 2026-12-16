@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Inter, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f3b6e"/></marker>
+<marker id="aht" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7f95"/></marker>
+</defs>
+<rect width="1600" height="900" fill="#ffffff"/>
+<line x1="170" y1="760.0" x2="1340" y2="760.0" stroke="#e2e8f0" stroke-width="2"/>
+<text x="152" y="768.0" text-anchor="end" font-size="24" font-weight="400" fill="#334155">0</text>
+<line x1="170" y1="626.0" x2="1340" y2="626.0" stroke="#e2e8f0" stroke-width="2"/>
+<text x="152" y="634.0" text-anchor="end" font-size="24" font-weight="400" fill="#334155">20,000</text>
+<line x1="170" y1="492.0" x2="1340" y2="492.0" stroke="#e2e8f0" stroke-width="2"/>
+<text x="152" y="500.0" text-anchor="end" font-size="24" font-weight="400" fill="#334155">40,000</text>
+<line x1="170" y1="358.0" x2="1340" y2="358.0" stroke="#e2e8f0" stroke-width="2"/>
+<text x="152" y="366.0" text-anchor="end" font-size="24" font-weight="400" fill="#334155">60,000</text>
+<line x1="170" y1="224.0" x2="1340" y2="224.0" stroke="#e2e8f0" stroke-width="2"/>
+<text x="152" y="232.0" text-anchor="end" font-size="24" font-weight="400" fill="#334155">80,000</text>
+<line x1="170" y1="90.0" x2="1340" y2="90.0" stroke="#e2e8f0" stroke-width="2"/>
+<text x="152" y="98.0" text-anchor="end" font-size="24" font-weight="400" fill="#334155">100,000</text>
+<line x1="170.0" y1="760" x2="170.0" y2="770" stroke="#334155" stroke-width="2"/>
+<text x="170.0" y="802" text-anchor="middle" font-size="24" font-weight="400" fill="#334155">0</text>
+<line x1="462.5" y1="760" x2="462.5" y2="770" stroke="#334155" stroke-width="2"/>
+<text x="462.5" y="802" text-anchor="middle" font-size="24" font-weight="400" fill="#334155">5</text>
+<line x1="755.0" y1="760" x2="755.0" y2="770" stroke="#334155" stroke-width="2"/>
+<text x="755.0" y="802" text-anchor="middle" font-size="24" font-weight="400" fill="#334155">10</text>
+<line x1="1047.5" y1="760" x2="1047.5" y2="770" stroke="#334155" stroke-width="2"/>
+<text x="1047.5" y="802" text-anchor="middle" font-size="24" font-weight="400" fill="#334155">15</text>
+<line x1="1340.0" y1="760" x2="1340.0" y2="770" stroke="#334155" stroke-width="2"/>
+<text x="1340.0" y="802" text-anchor="middle" font-size="24" font-weight="400" fill="#334155">20</text>
+<line x1="170" y1="760" x2="1340" y2="760" stroke="#334155" stroke-width="2.5"/>
+<line x1="170" y1="80" x2="170" y2="760" stroke="#334155" stroke-width="2.5"/>
+<text x="755.0" y="852" text-anchor="middle" font-size="28" font-weight="700" fill="#0f3b6e">Installed skills</text>
+<text x="48" y="425.0" text-anchor="middle" font-size="28" font-weight="700" fill="#0f3b6e" transform="rotate(-90 48 425.0)">Skill tokens on every API call</text>
+<polyline points="228.5,726.5 287.0,693.0 345.5,659.5 404.0,626.0 462.5,592.5 521.0,559.0 579.5,525.5 638.0,492.0 696.5,458.5 755.0,425.0 813.5,391.5 872.0,358.0 930.5,324.5 989.0,291.0 1047.5,257.5 1106.0,224.0 1164.5,190.5 1223.0,157.0 1281.5,123.5 1340.0,90.0" fill="none" stroke="#c2410c" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="228.5,746.0 287.0,745.4 345.5,744.8 404.0,744.2 462.5,743.6 521.0,743.0 579.5,742.4 638.0,741.8 696.5,741.2 755.0,740.6 813.5,740.0 872.0,739.4 930.5,738.8 989.0,738.2 1047.5,737.6 1106.0,737.0 1164.5,736.3 1223.0,735.7 1281.5,735.1 1340.0,734.5" fill="none" stroke="#1f7f95" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="228.5" cy="726.5" r="8" fill="#c2410c"/>
+<circle cx="228.5" cy="745.997" r="8" fill="#1f7f95"/>
+<circle cx="462.5" cy="592.5" r="8" fill="#c2410c"/>
+<circle cx="462.5" cy="743.585" r="8" fill="#1f7f95"/>
+<circle cx="755.0" cy="425.0" r="8" fill="#c2410c"/>
+<circle cx="755.0" cy="740.57" r="8" fill="#1f7f95"/>
+<circle cx="1047.5" cy="257.5" r="8" fill="#c2410c"/>
+<circle cx="1047.5" cy="737.555" r="8" fill="#1f7f95"/>
+<circle cx="1340.0" cy="90.0" r="8" fill="#c2410c"/>
+<circle cx="1340.0" cy="734.54" r="8" fill="#1f7f95"/>
+<text x="1362.0" y="100.0" text-anchor="start" font-size="26" font-weight="700" fill="#c2410c">≈100,000</text>
+<text x="1362.0" y="134.0" text-anchor="start" font-size="22" font-weight="400" fill="#c2410c">everything</text>
+<text x="1362.0" y="162.0" text-anchor="start" font-size="22" font-weight="400" fill="#c2410c">up front</text>
+<text x="1362.0" y="704.54" text-anchor="start" font-size="26" font-weight="700" fill="#1f7f95">≈3,800</text>
+<text x="1362.0" y="736.54" text-anchor="start" font-size="22" font-weight="400" fill="#1f7f95">progressive,</text>
+<text x="1362.0" y="764.54" text-anchor="start" font-size="22" font-weight="400" fill="#1f7f95">one skill loaded</text>
+<text x="190" y="52" text-anchor="start" font-size="26" font-weight="400" fill="#334155">Each skill ≈5,000 tokens in full; ≈90 tokens as a description</text>
+</svg>
